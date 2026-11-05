@@ -141,20 +141,6 @@ registerImGuiRenderEvent(function()
 end)
 ```
 
-### `registerLocationChangeEvent(function(location))`
-
-Registers a Hypixel Skyblock location change handler.
-
-**Parameters:**
-* `function` (function (location)).
-
-**Example Usage:**
-```lua
-registerLocationChangeEvent(function(location)
-    print(location)
-end)
-```
-
 ### `registerMessageEvent(function(text, overlay, json))`
 
 Registers a receive message handler.
