@@ -19,7 +19,7 @@ Create a `content_settings` object (see [LuaContentSettings](#luacontentsettings
 
 **Parameters:**
 
-* `table` (table, optional) — initial values `{ name, texture, model, maxStackSize, fireResistant, rarity, durability, craftRemainder, enchantable, useCooldown, hardness, resistance, luminance, friction, sound, mapColor, instabreak, requiresTool, offsetType, copyFrom, noCollision, noOcclusion, shape, drops, ore, tags, blockTags, mineableTool, tier, textures }`
+* `table` (table, optional) — initial values `{ name, texture, model, maxStackSize, fireResistant, rarity, durability, craftRemainder, enchantable, useCooldown, hardness, resistance, luminance, friction, sound, mapColor, instabreak, requiresTool, offsetType, noCollision, noOcclusion, shape, drops, ore, tags, blockTags, mineableTool, tier, textures }`
 
 **Returns:**
 
@@ -84,7 +84,7 @@ Register a new cube block (`Block(Properties.of().setId(key))`). For custom name
 **Parameters:**
 
 * `id` (string)
-* `settings` (content_settings | table, optional) — `hardness`, `resistance`, `luminance` (0..15), `friction`, `sound`, `mapColor`, `instabreak`, `requiresTool`, `offsetType`, `copyFrom`, `noCollision`, `noOcclusion`, `shape` are block-specific.
+* `settings` (content_settings | table, optional) — `hardness`, `resistance`, `luminance` (0..15), `friction`, `sound`, `mapColor`, `instabreak`, `requiresTool`, `offsetType`, `noCollision`, `noOcclusion`, `shape` are block-specific.
 
 **Returns:**
 
@@ -97,10 +97,6 @@ local content = require("content")
 -- basic cube copying stone properties
 local state = content.registerBlock("neoscripts:ruby_block", { hardness = 3, resistance = 6, luminance = 5 })
 print(state.name)
-
--- full copy of vanilla block + custom sound
-local s2 = content.createSettings({ copyFrom="minecraft:stone", sound="stone", requiresTool=true })
-content.registerBlock("neoscripts:condensed_dirt", s2)
 
 -- grass-like no collision, offset
 content.registerBlock("neoscripts:waxcap", { noCollision=true, instabreak=true, offsetType="xyz", sound="grass" })
@@ -147,8 +143,6 @@ Register a `DoorBlock(BlockSetType, props)`. `blockSetType`: `oak, spruce, birch
 
 ```lua
 content.registerDoor("neoscripts:ruby_door", { hardness=3 }, "oak")
--- or
-content.registerDoor("neoscripts:iron_door", { copyFrom="minecraft:iron_door" }, "iron")
 ```
 
 ## `registerTrapdoor(id [, settings [, blockSetType]])`
@@ -926,7 +920,6 @@ Mutable userdata `content_settings` (`typename() == "content_settings"`). Fields
 | `instabreak` / `insta_break` | boolean | `false` | `instabreak()`. |
 | `requiresTool` / `requiresCorrectTool` | boolean | `false` | `requiresCorrectToolForDrops()`. |
 | `offsetType` / `offset` | string | `nil` | `"none"`, `"xz"`, `"xyz"` → `OffsetType`. |
-| `copyFrom` / `fullCopy` | string | `nil` | Block id to `ofFullCopy`, e.g. `"minecraft:stone"`. |
 | `ignitedByLava` | boolean | `nil` | `ignitedByLava()` if `true`. |
 | `noCollision` / `no_collision` / `collision=false` | boolean | `false` | `noCollision()`. |
 | `noOcclusion` / `transparent` | boolean | `false` | `noOcclusion()`. |
