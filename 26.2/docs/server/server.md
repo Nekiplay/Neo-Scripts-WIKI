@@ -37,6 +37,10 @@ if menu then
 end
 ```
 
+## Anvil text input
+
+Open [an anvil](containers.md#anvils) with `server.openContainer(player, { type = "anvil", title = "Enter a name", text = "" })`. Use `registerAnvilRename` for text changes and `registerAnvilResult` for a result click. For a portable anvil with real inputs, set `mode = "vanilla"`. See [anvil events](events.md#anvil-events) for book enchantments and cancellation.
+
 ## Virtual sign input
 
 Use `server.openSign(player, lines [, tag])` to open the vanilla sign editor for one player. The alias `server.openSignEditor` works the same way. Pass an online player name or a player from a server event. This must run on the server thread.

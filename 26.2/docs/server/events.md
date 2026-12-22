@@ -76,6 +76,49 @@ registerItemDrop(preventDrops)
 -- unregisterItemDrop(preventDrops)
 ```
 
+### Anvil events
+
+These cancellable server events work in ordinary anvils and [LuaContainer anvils](containers.md#anvils). Each callback receives `player`, `world`, `containerId`, `action`, `name`, `item` (left input) and `material` (right input). Stack fields are copies or `nil`. The `container` field holds the LuaContainer or `nil` for an ordinary anvil.
+
+| Register | Alias | Unregister |
+| --- | --- | --- |
+| `registerAnvilRename(fn)` | `onAnvilRename(fn)` | `unregisterAnvilRename(fn)` |
+| `registerAnvilResult(fn)` | `onAnvilResult(fn)` | `unregisterAnvilResult(fn)` |
+| `registerAnvilEnchant(fn)` | `onAnvilEnchant(fn)` | `unregisterAnvilEnchant(fn)` |
+
+The register and unregister names also support a `Callback` suffix. Returning `false` vetoes the request. The server resynchronizes the menu.
+
+#### Name edits
+
+`registerAnvilRename` runs before Minecraft applies a changed name. `previousName` contains the last accepted text. `name` contains the proposed text after Minecraft's character filter. An empty string can clear a name. The action is `RENAME`. This callback can run on each keystroke or when an input changes. Do not treat it as a completed transaction.
+
+```lua
+registerAnvilRename(function(event)
+    if event.name:find("[<>]") then return false end
+end)
+```
+
+#### Result attempts
+
+`registerAnvilResult` runs when the player tries to take a nonempty output. It includes `result`, `cost` in levels, `slot` (2), `button` and the inventory action, such as `PICKUP` or `QUICK_MOVE`. Use this event to confirm a text prompt. It runs after the slot click and before the book check. Cancelling it prevents the book event. Minecraft may still reject an allowed request, for example if the player lacks XP.
+
+#### Book enchantments
+
+`registerAnvilEnchant` runs before taking a result that adds or upgrades an enchantment from a book. Returning `false` prevents consumption of the inputs and XP for that request. It includes all result fields plus the following.
+
+| Field | Meaning |
+| --- | --- |
+| `book` | Copy of the enchanted book in slot 1 |
+| `enchantments` | Map of all enchantment IDs to levels on the proposed result |
+| `changes` | Map of enchantments added or improved by this book to their resulting levels |
+
+```lua
+registerAnvilEnchant(function(event)
+    local sharpness = event.changes["minecraft:sharpness"]
+    if sharpness and sharpness > 3 then return false end
+end)
+```
+
 ### Virtual sign responses
 
 `registerSignUpdate(fn)` receives one response per submitted [virtual sign](server.md#virtual-sign-input) opened by this script. Aliases include `onSignUpdate`, `registerSignSubmit` and `registerSignUpdateCallback`. Use `unregisterSignUpdate(fn)` to remove the handler. Ordinary sign edits do not trigger this event.

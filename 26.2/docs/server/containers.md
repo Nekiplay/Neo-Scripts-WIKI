@@ -91,7 +91,7 @@ Opening another window replaces the old one. Closing, disconnecting or unloading
 
 ## Editing the top slots
 
-Both `window:setItem(...)` and `window.setItem(...)` work. Edits synchronize automatically. Using a slot outside `0 .. window.size - 1` raises a Lua error.
+Anvils have [separate rules](#anvils) for editing and taking items. For other layouts, both `window:setItem(...)` and `window.setItem(...)` work. Edits synchronize automatically. Using a slot outside `0 .. window.size - 1` raises a Lua error.
 
 | Method | Result |
 | --- | --- |
@@ -127,7 +127,91 @@ window:setCanTake(14, true)
 
 Replacing a stack, redrawing the menu or changing windows inside a callback prevents the old click from acting on the new contents. For a button, return `false` even when its action succeeds. For unrelated inventories, return nothing. Check `0 <= event.slot and event.slot < window.size` before treating a click as a menu button.
 
-These temporary menus reject deposits into the top section, Shift-clicks from the player's inventory, drag distribution and double-click collection. Unclaimed menu contents disappear when closed. A script that refills a takeable reward on every opening creates a new reward each time. Track claims separately for limited rewards.
+With the exception of vanilla-mode anvils, these temporary menus reject deposits into the top section, Shift-clicks from the player's inventory, drag distribution and double-click collection. Unclaimed menu contents disappear when closed. A script that refills a takeable reward on every opening creates a new reward each time. Track claims separately for limited rewards.
+
+## Anvils
+
+Use `server.openContainer(player, {type = "anvil", ...})` to open a vanilla anvil screen. It returns a LuaContainer. Each [anvil event](events.md#anvil-events) includes the same object in `event.container`. Compare it with the handle you opened to avoid acting on other players' windows.
+
+| Mode | Inputs and output | On close |
+| --- | --- | --- |
+| `"input"` (default) | A virtual paper in slot 0 starts with `text`. The player can edit the name and click the preview. The server blocks transfers of these temporary items and charges no XP. | Temporary items disappear. |
+| `"vanilla"` | The player puts real items into slots 0 and 1. Minecraft calculates the result and charges the normal XP and materials on a successful take. | Minecraft returns remaining inputs to the player or drops them if necessary. |
+
+```lua
+local server = require("server")
+local menu = server.openContainer("Alex", {
+    type = "anvil", title = "Name a tool", mode = "input", text = "Pick a name"
+})
+if menu then
+    menu:setItem(0, { id = "minecraft:iron_pickaxe", name = "Pick a name" })
+end
+```
+
+- **Slot 0** holds the item being renamed or enchanted. Changing this slot also changes the initial text.
+- **Slot 1** holds an optional material or enchanted book.
+- **Slot 2** is the calculated result. Read the preview with `menu:getItem(2)`. Minecraft controls this slot.
+- **`menu.mode`**, **`menu.name`** and **`menu.cost`** expose the mode, current accepted name and displayed XP cost. During a rename callback, use `event.name` for the proposed text. The input field accepts at most 50 characters under Minecraft's name validation.
+- In input mode, use `setItem`, `removeItem` and `clear` for the two inputs. In vanilla mode, stacks are read-only from Lua. The anvil mode and cancellable events control withdrawals. Calling `setCanTake` on an anvil raises an error.
+
+A result click submits the input in the example below. Typing alone does not submit it. If the item name is unchanged, Minecraft may show no result. Closing with Escape does not submit a result. An input window can show the vanilla cost preview even though it never charges the player.
+
+### Complete example ? label input and book rules
+
+Save the following as `<world>/neoscripts/scripts/anvil_menu.lua` and run `/slua load anvil_menu`. Right-click the air with a name tag in your main hand, type a label and left-click the result. A hopper window displays the label. Right-click the air with an anvil item to open a portable anvil.
+
+The last handler blocks adding Mending with a book in **every anvil** while this script is loaded. It permits other enchantments on a tool that already has Mending. Remove the handler to disable that rule or run `/slua unload anvil_menu` to unload the example.
+
+```lua
+-- Server script for Neo Scripts 26.2. Right-click the air with a name tag.
+local server = require("server")
+local prompts = setmetatable({}, { __mode = "k" })
+
+registerUseItemCallback(function(event)
+    if event.hand ~= "MAIN_HAND" or not event.item then return end
+    if event.item.identifier == "minecraft:name_tag" then
+        local menu = server.openContainer(event.player, {
+            type = "anvil", title = "Enter a label", mode = "input", text = ""
+        })
+        if menu then prompts[menu] = true end
+        return false
+    elseif event.item.identifier == "minecraft:anvil" then
+        server.openContainer(event.player, {
+            type = "anvil", title = "Portable anvil", mode = "vanilla"
+        })
+        return false
+    end
+end)
+
+registerAnvilRename(function(event)
+    if not event.container or not prompts[event.container] then return end
+    -- This runs on edits, possibly many times. Do not issue rewards here.
+    if event.name:find("[<>]") then return false end
+end)
+
+registerAnvilResult(function(event)
+    local menu = event.container
+    if not menu or not prompts[menu] then return end
+    if event.action ~= "PICKUP" or event.button ~= 0 then return false end
+
+    local label = event.name:match("^%s*(.-)%s*$")
+    if label == "" or label:find("[<>]") then return false end
+    prompts[menu] = nil
+    menu:close()
+    local preview = server.openContainer(event.player, "hopper", "Your label")
+    if preview then
+        preview:setItem(2, {id = "minecraft:paper", name = label, glow = true})
+    end
+    return false
+end)
+
+-- This rule applies to all anvils, including blocks placed in the world.
+registerAnvilEnchant(function(event)
+    if event.changes["minecraft:mending"] then
+        return false
+    end
+end)
+```
 
 ## Running commands as a player
 
