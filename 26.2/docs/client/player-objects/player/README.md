@@ -499,9 +499,50 @@ for _, entity in ipairs(entities) do
 end
 ```
 
-### `getVisibleBlocks()`
+### `getVisibleEntities(distance?)`
 
-Scans in all directions from the player's eyes, including behind the camera, up to the player's block interaction range. Each ray stops at the first block or targetable entity. Fluids are ignored.
+Returns an array of targetable entities with at least one visible aim point. **The closest entity comes first.** Sorting uses the distance from the player's eyes to the nearest point on each hitbox. The first visible aim point can be farther away.
+
+Both entity queries accept an optional distance in blocks. The default is the smaller of 2.99 and the player's entity interaction range. The maximum scan distance is 128 blocks. Increasing the scan distance does not extend interaction reach. A nonpositive distance, missing player or world, or no matches produces an empty array.
+
+Each result contains an `entity` ([Entity](/common/datatypes/entity.md)) and a non-empty `angles` array. Each entry in `angles` has these fields.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `yaw`, `pitch` | number | Absolute rotation in degrees, rounded to the mouse sensitivity step. |
+| `location` | [Vector3](/common/datatypes/vector3.md) | Hit point in world coordinates. |
+| `distance` | number | Distance from the eyes to this hit point in blocks. |
+
+The scanner tests the nearest point and a 3 × 3 × 3 grid inside each hitbox. A direction counts only if the ray hits that entity first. Narrow gaps can fall between samples.
+
+```lua
+local player = require("player")
+local nearest = player.getVisibleEntities(6)[1]
+if nearest then
+    for _, hit in ipairs(nearest.angles) do
+        print(nearest.entity, hit.distance, hit.yaw, hit.pitch, hit.location)
+    end
+end
+```
+
+### `getReachableEntities(distance?)`
+
+Uses the same distance, result format and nearest-first order as `getVisibleEntities`. It stops after the first successful ray **per entity**, so each `angles` array contains exactly one point. Use this when you only need one valid direction for each target.
+
+```lua
+local player = require("player")
+for _, target in ipairs(player.getReachableEntities()) do
+    local hit = target.angles[1]
+    print(target.entity, hit.location, hit.distance)
+end
+```
+
+
+### `getVisibleBlocks(distance?)` {#getvisibleblocks}
+
+Scans in all directions from the player's eyes, including behind the camera. Each ray stops at the first block or targetable entity. Fluids are ignored.
+
+All three visible block queries accept an optional final `distance` in blocks. It defaults to the player's block interaction range and is capped at 128. Nonpositive distances return an empty array. A longer scan does not extend interaction reach.
 
 The scanner rounds each rotation to the mouse sensitivity step (GCD) before tracing the ray. It samples directions about 1.37° apart, so a narrow opening can fall between rays.
 
@@ -522,25 +563,25 @@ Each entry in `angles` contains absolute `yaw` and `pitch` in degrees and a `loc
 
 ```lua
 local player = require("player")
-for _, block in ipairs(player.getVisibleBlocks()) do
+for _, block in ipairs(player.getVisibleBlocks(6)) do
     print(block.identifier, block.pos.x, block.pos.y, block.pos.z, #block.angles)
 end
 ```
 
-### `getVisibleBlocksFromIdentifier(identifier)`
+### `getVisibleBlocksFromIdentifier(identifier, distance?)` {#getvisibleblocksfromidentifieridentifier}
 
 Returns the same array as [getVisibleBlocks()](#getvisibleblocks), filtered by one block identifier string.
 
 ```lua
 local player = require("player")
-local blocks = player.getVisibleBlocksFromIdentifier("minecraft:prismarine")
+local blocks = player.getVisibleBlocksFromIdentifier("minecraft:prismarine", 7)
 if blocks[1] then
     local point = blocks[1].angles[1]
     player.setServerRotation(point.yaw, point.pitch)
 end
 ```
 
-### `getVisibleBlocksFromIdentifiers(identifiers)`
+### `getVisibleBlocksFromIdentifiers(identifiers, distance?)` {#getvisibleblocksfromidentifiersidentifiers}
 
 Pass a Lua array of block identifier strings. The result has the same format as [getVisibleBlocks()](#getvisibleblocks) and includes blocks matching any listed identifier. An empty array returns no blocks.
 
@@ -550,7 +591,7 @@ local blocks = player.getVisibleBlocksFromIdentifiers({
     "minecraft:prismarine",
     "minecraft:dark_prismarine",
     "minecraft:light_blue_wool"
-})
+}, 8)
 
 for _, block in ipairs(blocks) do
     for _, point in ipairs(block.angles) do

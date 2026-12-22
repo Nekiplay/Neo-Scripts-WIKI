@@ -443,6 +443,52 @@ local player = require("player")
 world.playSound(player.getPos().x, player.getPos().y, player.getPos().z, "minecraft:block.anvil.place")
 ```
 
+## `raycastVisiblePoints(query)`
+
+Checks multiple lines of sight from one origin. Returns a Lua array of **one-based indices** into `query.points`, in input order. An empty array means no point qualified or the player or world is unavailable.
+
+| Query field | Type | Description |
+| --- | --- | --- |
+| `points` | table | Required array of destinations without gaps. |
+| `start` | [Vector3](/common/datatypes/vector3.md) or table | Optional origin. Defaults to the player's eyes. |
+| `range` | number | Maximum distance from the origin in blocks. Defaults to 128 and is clamped to 0–128. |
+
+Both the origin and destinations accept a Vector3 or a table with numeric `x`, `y` and `z` world coordinates. The scan skips out-of-range points before tracing. Block outlines obstruct the ray. Fluids and entities are ignored. A ray that hits a block exactly at the destination counts as visible, so you can test points on block faces.
+
+```lua
+local world = require("world")
+local query = {
+    start = {x = 10.5, y = 65.6, z = 10.5},
+    points = {
+        {x = 12, y = 65.5, z = 10.5},
+        {x = 20, y = 65.5, z = 10.5},
+        {x = 11, y = 66.5, z = 10.5}
+    },
+    range = 5
+}
+for _, index in ipairs(world.raycastVisiblePoints(query)) do
+    print(index, query.points[index].x)
+end
+```
+
+## `raycastFirstVisiblePoint(query)`
+
+Accepts the same query as `raycastVisiblePoints` and stops at the first visible point. Returns its one-based index or `nil` if none qualifies or the player or world is unavailable. Put preferred destinations first. The function checks array order, regardless of distance.
+
+```lua
+local world = require("world")
+local points = {
+    {x = 12, y = 65.5, z = 10.5},
+    {x = 11, y = 66.5, z = 10.5}
+}
+local index = world.raycastFirstVisiblePoint({points = points, range = 8})
+if index then
+    local point = points[index]
+    print(point.x, point.y, point.z)
+end
+```
+
+
 ## `raycast(obj)`
 
 Return raycast result.
