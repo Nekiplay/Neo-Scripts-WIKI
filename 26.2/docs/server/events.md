@@ -20,6 +20,133 @@ registerUnloadCallback(function()
 end)
 ```
 
+### Cancellable inventory events
+
+Return **`false`** to cancel a player action before the server applies it. The server sends the inventory state back to the client. A handler that returns nothing or `true` allows the action unless another handler vetoes it.
+
+Each event includes `player`, `world`, `containerId` and `action`. In a [LuaContainer menu](containers.md), `event.container` is the same object returned by `server.openContainer`. In ordinary inventories it is `nil`. Stack fields contain copies and are `nil` for empty stacks. Slot numbers are zero-based menu indices. The same number can refer to different slots in a chest and the player inventory.
+
+| Register | Alias | Unregister |
+| --- | --- | --- |
+| `registerSlotClick(fn)` | `onSlotClick(fn)` | `unregisterSlotClick(fn)` |
+| `registerItemMove(fn)` | `onItemMove(fn)` | `unregisterItemMove(fn)` |
+| `registerItemDrop(fn)` | `onItemDrop(fn)` | `unregisterItemDrop(fn)` |
+
+The register and unregister names also accept a `Callback` suffix. Unregister with the same function reference. These events cover player requests. They do not monitor changes made by hoppers, commands or other server code.
+
+#### `registerSlotClick(function(event))`
+
+Runs before the move or drop handler for a menu click. Cancelling the click skips the other handlers for that request. The event includes `slot`, `button`, numeric `clickType`, `item` in the slot and `carried` on the cursor. Slot `-999` represents a click outside the menu.
+
+Actions include `PICKUP`, `QUICK_MOVE`, `SWAP`, `CLONE`, `THROW`, `QUICK_CRAFT` and `PICKUP_ALL`. Creative inventory writes use `CREATIVE_SET`, with `button` and `clickType` set to `-1` and the proposed stack in `carried`. Creative clients can send separate requests for each slot.
+
+```lua
+registerSlotClick(function(event)
+    if event.containerId == 0 and event.slot == 36 then
+        return false
+    end
+end)
+```
+
+#### `registerItemMove(function(event))`
+
+Reports the attempted transfer with `fromSlot`, `toSlot`, `item`, `target` and `button`. Stack sizes are the values before the transfer. Vanilla determines the final amounts. The cursor is `-1` and `-2` means an automatic or unavailable slot.
+
+A normal move takes two actions, first from a slot to the cursor, then from the cursor to another slot. Shift-click uses `QUICK_MOVE` with an automatic destination. Dragging uses `QUICK_CRAFT` for each selected slot. Swaps use `SWAP` or `SWAP_ITEM_WITH_OFFHAND`. Double-click collection uses `PICKUP_ALL` with the cursor stack as the item to collect.
+
+```lua
+registerItemMove(function(event)
+    if event.action == "QUICK_MOVE" or event.toSlot == 36 then
+        return false
+    end
+end)
+```
+
+#### `registerItemDrop(function(event))`
+
+Reports `item`, `count`, `wholeStack` and the source `slot`. Actions include `DROP_ITEM` (Q), `DROP_ALL_ITEMS` (Ctrl+Q), `THROW` from a menu slot, `OUTSIDE` from the cursor and `CREATIVE_DROP`. Creative slot changes and drops arrive separately, so cancelling a drop does not undo a previous slot change.
+
+```lua
+local function preventDrops(event)
+    print(event.player, event.action, event.count)
+    return false
+end
+
+registerItemDrop(preventDrops)
+-- unregisterItemDrop(preventDrops)
+```
+
+### Virtual sign responses
+
+`registerSignUpdate(fn)` receives one response per submitted [virtual sign](server.md#virtual-sign-input) opened by this script. Aliases include `onSignUpdate`, `registerSignSubmit` and `registerSignUpdateCallback`. Use `unregisterSignUpdate(fn)` to remove the handler. Ordinary sign edits do not trigger this event.
+
+| Field | Meaning |
+| --- | --- |
+| `player`, `world` | Responding player and current server world |
+| `lines` | Four strings, indexed from 1 to 4, including blank lines |
+| `id` | Numeric ID returned by `server.openSign` |
+| `tag` | Optional server-side value supplied when opening the editor |
+
+The server matches the player and virtual sign before dispatch. The prompt is consumed before handlers run. A handler can open another prompt. Returning `false` has no effect on a response. Timeouts and disconnects produce no response.
+
+### Server entity events
+
+Each event includes `entity` and `world`. Equipment and effect notifications compare snapshots at the end of each server tick. The first observation establishes a baseline. Changes that revert within a tick may be missed. Only the server movement event is cancellable.
+
+| Register | Alias | Unregister |
+| --- | --- | --- |
+| `registerEntityMove(fn)` | `onEntityMove(fn)` | `unregisterEntityMove(fn)` |
+| `registerEntityEquipmentUpdate(fn)` | `onEntityEquipmentUpdate(fn)` | `unregisterEntityEquipmentUpdate(fn)` |
+| `registerEntityEffectUpdate(fn)` | `onEntityEffectUpdate(fn)` | `unregisterEntityEffectUpdate(fn)` |
+
+The register and unregister names also accept a `Callback` suffix, for example `registerEntityMoveCallback(fn)`. Unregister with the same function reference.
+
+#### `registerEntityMove(function(event))`
+
+Player movement packets are checked before the server applies the step. Returning **`false`** cancels the move and synchronizes the player's position. Turning in place is allowed. A player can send multiple movement requests in one tick. The `player` field is present for server players. The `from` and `to` vectors contain the previous and proposed coordinates.
+
+Other movement, including same-world teleports and mob movement, is checked at the end of the tick. A veto restores the last observed position and clears velocity. This correction cannot undo other effects that already happened during that tick. A dimension change starts a new position baseline.
+
+```lua
+local frozen = {}
+
+local function freeze(player)
+    frozen[player.uuid] = true
+end
+
+local function unfreeze(player)
+    frozen[player.uuid] = nil
+end
+
+onEntityMove(function(event)
+    if event.player and frozen[event.player.uuid] then
+        return false
+    end
+end)
+
+-- Call freeze(player) or unfreeze(player) from another server handler.
+```
+
+#### `registerEntityEquipmentUpdate(function(event))`
+
+Fires once per changed equipment slot on a living entity. The event includes `slot` (for example `MAINHAND` or `HEAD`), and copies of the old and new item stacks in `previous` and `item`.
+
+```lua
+onEntityEquipmentUpdate(function(event)
+    print(event.entity, event.slot, event.previous, event.item)
+end)
+```
+
+#### `registerEntityEffectUpdate(function(event))`
+
+Reports `action` (`"added"`, `"updated"` or `"removed"`), `type` (effect identifier), `amplifier` and `duration` in ticks. Removal reports the last observed values. Normal countdown is ignored.
+
+```lua
+onEntityEffectUpdate(function(event)
+    print(event.entity, event.type, event.action, event.amplifier, event.duration)
+end)
+```
+
 ### `registerServerTick(function)`
 
 Registers a post-tick handler for the whole server. Alias of `registerServerTickPost`.
@@ -612,7 +739,7 @@ Custom packets from client → server (`neoscripts:lua_packet`). Dispatched via 
 
 **Parameters:**
 * `channel` (string) — packet name, e.g. `"balance"`
-* `function` (function (player, data)) — `player` is [Entity](../../common/datatypes/entity.md) (`ServerPlayer`), `data` is Lua value decoded from JSON. For wildcard `"*"`, signature is `function(player, channel, data)`.
+* `function` (function (player, data)) — `player` is [Entity](../common/datatypes/entity.md) (`ServerPlayer`), `data` is Lua value decoded from JSON. For wildcard `"*"`, signature is `function(player, channel, data)`.
 
 **Example Usage:**
 ```lua
@@ -641,7 +768,7 @@ packets.broadcast("balance", data)     -- alias
 packets.balance:sendToClient(player, 10)
 ```
 
-See [Packets lib](../../common/libs/packets.md).
+See [Packets lib](../common/libs/packets.md).
 
 ---
 

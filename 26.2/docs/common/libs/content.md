@@ -8,7 +8,9 @@ icon: cube
 Dynamic content registration library. Available via `require("content")` on both client and server. Lets you create items and blocks from Lua like a Fabric mod, without JSON/datapacks.
 
 ::: warning Requires autostart
-All `register*` functions must be called **before registries freeze** — i.e. from scripts in `neoscripts/autostart/*.lua`. That folder is executed from `ServerMain.onInitialize` on both sides (before the first resource load).
+Run registration code from `neoscripts/autostart/*.lua` in the game directory. Fabric runs these scripts during initialization and NeoForge runs them during the block registry event. Restart the game after editing a registration script.
+
+`createSettings` only prepares the properties. Call `content.registerItem(id, settings)` to create the item. After startup, test the example below with `/give @s neoscripts:pizza` in a world with commands enabled.
 :::
 
 The library creates a runtime resource pack (`neoscripts_dynamic_content`, `required`+`fixed`, `BOTTOM` priority) with generated assets so other packs/mods can override the models.
@@ -40,6 +42,8 @@ local settings = content.createSettings({
 local ComponentBuilder = require("text-builder")
 settings.name = ComponentBuilder.new("Pizza"):build() -- -> readable string "Pizza"
 settings.fireResistant = true
+
+assert(content.registerItem("neoscripts:pizza", settings), "Could not register neoscripts:pizza")
 ```
 
 ## `registerItem(id [, settings])`

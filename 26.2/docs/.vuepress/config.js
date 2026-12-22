@@ -229,7 +229,7 @@ export default defineUserConfig({
             collapsible: true,
             children: [
               { text: "📖 Player", link: "/client/player-objects/player/index.html" },
-              { text: "GDC", link: "/client/player-objects/gdc.html" },
+              { text: "GCD", link: "/client/player-objects/gcd.html" },
               { text: "⌨️ Input", link: "/client/player-objects/player/input.html" },
               { text: "🎒 Inventory", link: "/client/player-objects/player/inventory.html" },
               { text: "🌐 Network", link: "/client/player-objects/player/network.html" },
@@ -259,6 +259,7 @@ export default defineUserConfig({
           { text: "🖥️ General", link: "/server/general.html" },
           { text: "🔔 Events", link: "/server/events.html" },
           { text: "🌐 Server", link: "/server/server.html" },
+          { text: "LuaContainer menus", link: "/server/containers.html" },
           { text: "🌍 World", link: "/server/world.html" },
         ],
       },

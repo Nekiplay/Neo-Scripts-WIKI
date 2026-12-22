@@ -1,16 +1,18 @@
-# GDC
+# GCD
 
-Use the built-in `gdc` module to preview a rotation without moving the camera or sending a rotation request.
+Use `require("gcd")` in new scripts. The old name `require("gdc")` remains available for compatibility.
+
+Use the built-in `gcd` module to preview a rotation without moving the camera or sending a rotation request.
 
 ```lua
-local gdc = require("gdc")
+local gcd = require("gcd")
 local player = require("player")
 
-print("Sensitivity", gdc.getSensitivity())
-print("Degrees per mouse step", gdc.getGCD())
+print("Sensitivity", gcd.getSensitivity())
+print("Degrees per mouse step", gcd.getGCD())
 
 local yaw, pitch = 42.37, -12.64
-local result = gdc.getRotation(yaw, pitch)
+local result = gcd.getRotation(yaw, pitch)
 if result then
     print("Predicted rotation", result.yaw, result.pitch)
     player.setServerRotation(yaw, pitch)

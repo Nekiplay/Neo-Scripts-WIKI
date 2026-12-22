@@ -12,6 +12,126 @@ Server object. Loaded with `require("server")`.
 local server = require("server")
 ```
 
+## Player containers and commands
+
+See [LuaContainer menus](containers.md) for all layouts, methods, transfer rules and a complete server script.
+
+- `server.openContainer(player, options)` opens a private window and returns a LuaContainer or `nil`.
+- `server.getOpenContainer(player)` returns the active LuaContainer or `nil`.
+- `server.executePlayerCommand(player, command)` submits a command using the player's permissions.
+
+```lua
+local server = require("server")
+local menu = server.openContainer("Alex", "hopper", "Server info")
+if menu then
+    menu:setItem(2, { id = "minecraft:book", name = "Player list" })
+    registerSlotClick(function(event)
+        if event.container == menu and event.slot == 2 then
+            if event.action == "PICKUP" and event.button == 0 then
+                menu:close()
+                server.executePlayerCommand(event.player, "list")
+            end
+            return false
+        end
+    end)
+end
+```
+
+## Virtual sign input
+
+Use `server.openSign(player, lines [, tag])` to open the vanilla sign editor for one player. The alias `server.openSignEditor` works the same way. Pass an online player name or a player from a server event. This must run on the server thread.
+
+- `lines` is a Lua table indexed from 1 to 4. Missing entries start blank. The editor starts on line 1.
+- `tag` is an optional value kept by the server and returned to the script with the answer.
+- The result is a numeric prompt ID, or `nil` if the player is unavailable, already has a prompt, or has no suitable nearby position.
+
+The server closes the current container and sends a temporary sign exclusively to that player. The sign normally appears two blocks below the player's feet, leaving the floor intact. It skips block entities and tries up to four blocks down. If no suitable position exists below the floor, it uses air three blocks above the player. The real world stays unchanged. On submission, timeout or script unload, the server sends the current block state back to the player, including any changes made while the editor was open. A prompt expires after 1,200 server ticks (about 60 seconds at 20 TPS). Disconnecting, dying or changing dimension invalidates the prompt.
+
+```lua
+local server = require("server")
+
+registerSignUpdate(function(event)
+    if event.tag ~= "quantity" then return end
+    for i = 1, 4 do
+        print(i, event.lines[i])
+    end
+    local digits = event.lines[1]:match("^%s*([1-9]%d?)%s*$")
+    local amount = tonumber(digits)
+    if not amount or amount > 64 then return end
+    print(event.player, event.id, amount)
+end)
+
+local function askQuantity(player)
+    return server.openSign(player, {
+        [2] = "Buy bread",
+        [3] = "1 emerald each",
+        [4] = "Enter 1-64"
+    }, "quantity")
+end
+```
+
+Call `askQuantity(event.player)` from a menu button in the same script. Return `false` from the slot click to prevent taking the button. See [sign update events](events.md#virtual-sign-responses) for the response fields.
+
+**Treat all four lines as player input.** Vanilla can submit the current text when the editor closes, including on Escape. Leave the first line blank so an unchanged response does nothing. Keep prices and item IDs on the server. For purchases requiring explicit confirmation, show a separate confirmation button after validating the amount.
+
+### Working example ? bread shop
+
+Save the following as `<world>/neoscripts/scripts/sign_shop.lua` and run `/slua load sign_shop`. Use a piece of paper in the main hand while pointing at the air. Enter an integer from 1 to 64 and click Done. Each loaf costs one emerald. The example requires one empty main inventory or hotbar slot and counts currency by item ID, including renamed emeralds.
+
+```lua
+-- Right-click the air with paper. Type a quantity on line 1.
+local server = require("server")
+local items = require("items")
+local product = "minecraft:bread"
+local currency = "minecraft:emerald"
+local price = 1
+
+registerUseItemCallback(function(event)
+    if event.hand ~= "MAIN_HAND" or not event.item
+        or event.item.identifier ~= "minecraft:paper" then return end
+
+    server.openSign(event.player, {
+        "",
+        "Buy bread",
+        "1 emerald each",
+        "Enter 1-64"
+    }, "bread_shop")
+    return false
+end)
+
+registerSignUpdate(function(event)
+    if event.tag ~= "bread_shop" then return end
+    -- All four lines are editable. Only the quantity comes from the client.
+    local digits = event.lines[1]:match("^%s*([1-9]%d?)%s*$")
+    local amount = tonumber(digits)
+    if not amount or amount > 64 then return end
+
+    local inventory = event.player.inventory
+    local cost = amount * price
+    local balance, empty = 0, nil
+    -- LuaInventory uses slots 1..36 for the hotbar and main storage.
+    for slot = 1, 36 do
+        local stack = inventory[slot]
+        if not stack then
+            empty = empty or slot
+        elseif stack.identifier == currency then
+            balance = balance + stack.count
+        end
+    end
+    if not empty or balance < cost then return end
+
+    local goods = items.getFromIdentifier(product)
+    if not goods or amount > goods.max_count then return end
+    goods.count = amount
+    local paid = inventory.removeItem(currency, cost)
+    if paid ~= cost or not inventory.setItem(empty, goods) then
+        if paid and paid > 0 then
+            inventory.giveItem(items.getFromIdentifier(currency), paid)
+        end
+    end
+end)
+```
+
 ## `getLevel(identifier)` / `getWorld(identifier)`
 
 Returns a world (level) object by dimension identifier. `getWorld` is an alias for `getLevel`.
