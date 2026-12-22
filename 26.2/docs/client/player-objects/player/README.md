@@ -499,6 +499,69 @@ for _, entity in ipairs(entities) do
 end
 ```
 
+### `getVisibleBlocks()`
+
+Scans in all directions from the player's eyes, including behind the camera, up to the player's block interaction range. Each ray stops at the first block or targetable entity. Fluids are ignored.
+
+The scanner rounds each rotation to the mouse sensitivity step (GCD) before tracing the ray. It samples directions about 1.37° apart, so a narrow opening can fall between rays.
+
+**Returns:**
+
+All three visible block functions return a Lua array with one entry per block position. The array is empty if no blocks match or the player or world is unavailable.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `pos` | [BlockPos](/common/datatypes/blockPos.md) | Integer block coordinates. |
+| `identifier` | string | Block identifier, such as `minecraft:prismarine`. |
+| `state` | [Block](/common/datatypes/block.md) | Block state at scan time. |
+| `angles` | table | Non-empty array of aim points that hit this block. |
+
+Each entry in `angles` contains absolute `yaw` and `pitch` in degrees and a `location` ([Vector3](/common/datatypes/vector3.md)) with the hit coordinates in world space.
+
+**Example Usage:**
+
+```lua
+local player = require("player")
+for _, block in ipairs(player.getVisibleBlocks()) do
+    print(block.identifier, block.pos.x, block.pos.y, block.pos.z, #block.angles)
+end
+```
+
+### `getVisibleBlocksFromIdentifier(identifier)`
+
+Returns the same array as [getVisibleBlocks()](#getvisibleblocks), filtered by one block identifier string.
+
+```lua
+local player = require("player")
+local blocks = player.getVisibleBlocksFromIdentifier("minecraft:prismarine")
+if blocks[1] then
+    local point = blocks[1].angles[1]
+    player.setServerRotation(point.yaw, point.pitch)
+end
+```
+
+### `getVisibleBlocksFromIdentifiers(identifiers)`
+
+Pass a Lua array of block identifier strings. The result has the same format as [getVisibleBlocks()](#getvisibleblocks) and includes blocks matching any listed identifier. An empty array returns no blocks.
+
+```lua
+local player = require("player")
+local blocks = player.getVisibleBlocksFromIdentifiers({
+    "minecraft:prismarine",
+    "minecraft:dark_prismarine",
+    "minecraft:light_blue_wool"
+})
+
+for _, block in ipairs(blocks) do
+    for _, point in ipairs(block.angles) do
+        local hit = point.location
+        print(block.identifier, point.yaw, point.pitch, hit.x, hit.y, hit.z)
+    end
+end
+```
+
+Each call performs a full scan. Reuse the result when evaluating several targets and scan again when the player moves or visibility changes.
+
 ### `raycastToBlocksFromId(distance, blocks)`
 
 Raycast targeting specific block IDs (useful for block scanning).

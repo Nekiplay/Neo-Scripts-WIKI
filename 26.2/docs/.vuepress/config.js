@@ -229,6 +229,7 @@ export default defineUserConfig({
             collapsible: true,
             children: [
               { text: "📖 Player", link: "/client/player-objects/player/index.html" },
+              { text: "GDC", link: "/client/player-objects/gdc.html" },
               { text: "⌨️ Input", link: "/client/player-objects/player/input.html" },
               { text: "🎒 Inventory", link: "/client/player-objects/player/inventory.html" },
               { text: "🌐 Network", link: "/client/player-objects/player/network.html" },
