@@ -206,6 +206,59 @@ registerKeyEvent(function(key, action)
 end)
 ```
 
+### Client entity events
+
+Each handler receives a table containing `entity` ([Entity](/common/datatypes/entity.md)). Use either name in each row to register a function. Pass the same function to the matching unregister call to remove it.
+
+| Register | Alias | Unregister |
+| --- | --- | --- |
+| `registerEntityMove(fn)` | `onEntityMove(fn)` | `unregisterEntityMove(fn)` |
+| `registerEntityEquipmentUpdate(fn)` | `onEntityEquipmentUpdate(fn)` | `unregisterEntityEquipmentUpdate(fn)` |
+| `registerEntityEffectUpdate(fn)` | `onEntityEffectUpdate(fn)` | `unregisterEntityEffectUpdate(fn)` |
+| `registerEntityClick(fn)` | `onEntityClick(fn)` or `onEntitityClick(fn)` | `unregisterEntityClick(fn)` |
+
+#### `registerEntityClick(function(event))`
+
+Runs before the client attacks or uses an entity. Returning **`false`** cancels that action. Returning `true` or nothing allows it unless another handler cancels it. The event describes one attempted interaction, so different hands can produce separate calls.
+
+* `action` is `"attack"` for left click or `"use"` for right click.
+* `hand` is `"MAIN_HAND"` or `"OFF_HAND"`.
+* `hit_pos` is the world-space hit point when available, otherwise `nil`.
+
+```lua
+local function preventAttacks(event)
+    if event.action == "attack" then
+        return false
+    end
+end
+
+registerEntityClick(preventAttacks)
+-- To enable attacks again, call unregisterEntityClick(preventAttacks).
+```
+
+#### Movement, equipment and effects
+
+These three notifications compare client state at the end of each tick. The first observation establishes a baseline. Changes that occur and revert within a tick may be missed. Return values are ignored.
+
+* `onEntityMove` reports position changes with `from` and `to` vectors.
+* `onEntityEquipmentUpdate` reports each changed slot on a living entity. `slot` is the equipment slot name, such as `HEAD` or `MAINHAND`. `previous` and `item` are copies of the old and new item stacks.
+* `onEntityEffectUpdate` reports `action` (`"added"`, `"updated"` or `"removed"`), `type` (effect identifier), `amplifier` and `duration` in ticks. Removal reports the last observed values. Normal countdown does not trigger an update.
+
+```lua
+onEntityMove(function(event)
+    print(event.entity, event.from.x, event.to.x)
+end)
+
+onEntityEquipmentUpdate(function(event)
+    print(event.entity, event.slot, event.previous, event.item)
+end)
+
+onEntityEffectUpdate(function(event)
+    print(event.entity, event.action, event.type, event.amplifier, event.duration)
+end)
+```
+
+
 ### `registerBlockUpdate(function(update))`
 
 Registers a block update event.
