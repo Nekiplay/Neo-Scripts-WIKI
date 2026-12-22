@@ -312,6 +312,8 @@ end)
 
 ### `registerSlotClick(function(table))`
 
+See [client container events](../player-objects/player/containers.md#cancellable-events) for cancellable local clicks, item moves, drops, renames, anvil results and book enchantments.
+
 Registers a slot click event.
 
 **Parameters:**

@@ -16,6 +16,10 @@ icon: user-alien
 
 ## Functions
 
+### [openContainer, openMenu and getOpenContainer](containers.md)
+
+Build local inventory menus and anvil prompts from a client script.
+
 ### `addMessage(text)`
 
 Add message to chat.

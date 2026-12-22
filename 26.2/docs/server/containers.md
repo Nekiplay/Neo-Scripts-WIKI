@@ -4,6 +4,8 @@ icon: box
 
 # LuaContainer menus
 
+For a local preview in a client script, see [client menus](/client/player-objects/player/containers.md).
+
 Open a private inventory window for one player, fill its slots from Lua and use the [server inventory events](events.md#cancellable-inventory-events) to handle actions. The player sees a vanilla container. No client-side Lua script is required.
 
 ## Try a single button

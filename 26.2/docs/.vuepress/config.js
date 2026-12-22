@@ -232,6 +232,7 @@ export default defineUserConfig({
               { text: "GCD", link: "/client/player-objects/gcd.html" },
               { text: "⌨️ Input", link: "/client/player-objects/player/input.html" },
               { text: "🎒 Inventory", link: "/client/player-objects/player/inventory.html" },
+              { text: "LuaContainer menus", link: "/client/player-objects/player/containers.html" },
               { text: "🌐 Network", link: "/client/player-objects/player/network.html" },
             ],
           },
