@@ -116,7 +116,7 @@ Packets are dispatched by `channel` name. Register in [client events](../../clie
 
 Registers handler for packets arriving on `channel`.
 
-**Aliases:** `registerCustomPacket`, `onPacket`, `registerClientPacket`, `registerServerPacket` — all map to same.
+**Aliases:** `registerCustomPacket`, `registerClientPacket`, `registerServerPacket` — all map to same.
 
 **Unregister:** `unregisterPacket(channel, callback)` (and aliases `unregisterCustomPacket`, `unregisterClientPacket`, `unregisterServerPacket`).
 

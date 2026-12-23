@@ -208,14 +208,14 @@ end)
 
 ### Client entity events
 
-Each handler receives a table containing `entity` ([Entity](/common/datatypes/entity.md)). Use either name in each row to register a function. Pass the same function to the matching unregister call to remove it.
+Each handler receives a table containing `entity` ([Entity](/common/datatypes/entity.md)). Pass the same function to the matching unregister call to remove it.
 
-| Register | Alias | Unregister |
-| --- | --- | --- |
-| `registerEntityMove(fn)` | `onEntityMove(fn)` | `unregisterEntityMove(fn)` |
-| `registerEntityEquipmentUpdate(fn)` | `onEntityEquipmentUpdate(fn)` | `unregisterEntityEquipmentUpdate(fn)` |
-| `registerEntityEffectUpdate(fn)` | `onEntityEffectUpdate(fn)` | `unregisterEntityEffectUpdate(fn)` |
-| `registerEntityClick(fn)` | `onEntityClick(fn)` or `onEntitityClick(fn)` | `unregisterEntityClick(fn)` |
+| Register | Unregister |
+| --- | --- |
+| `registerEntityMove(fn)` | `unregisterEntityMove(fn)` |
+| `registerEntityEquipmentUpdate(fn)` | `unregisterEntityEquipmentUpdate(fn)` |
+| `registerEntityEffectUpdate(fn)` | `unregisterEntityEffectUpdate(fn)` |
+| `registerEntityClick(fn)` | `unregisterEntityClick(fn)` |
 
 #### `registerEntityClick(function(event))`
 
@@ -240,20 +240,20 @@ registerEntityClick(preventAttacks)
 
 These three notifications compare client state at the end of each tick. The first observation establishes a baseline. Changes that occur and revert within a tick may be missed. Return values are ignored.
 
-* `onEntityMove` reports position changes with `from` and `to` vectors.
-* `onEntityEquipmentUpdate` reports each changed slot on a living entity. `slot` is the equipment slot name, such as `HEAD` or `MAINHAND`. `previous` and `item` are copies of the old and new item stacks.
-* `onEntityEffectUpdate` reports `action` (`"added"`, `"updated"` or `"removed"`), `type` (effect identifier), `amplifier` and `duration` in ticks. Removal reports the last observed values. Normal countdown does not trigger an update.
+* `registerEntityMove` reports position changes with `from` and `to` vectors.
+* `registerEntityEquipmentUpdate` reports each changed slot on a living entity. `slot` is the equipment slot name, such as `HEAD` or `MAINHAND`. `previous` and `item` are copies of the old and new item stacks.
+* `registerEntityEffectUpdate` reports `action` (`"added"`, `"updated"` or `"removed"`), `type` (effect identifier), `amplifier` and `duration` in ticks. Removal reports the last observed values. Normal countdown does not trigger an update.
 
 ```lua
-onEntityMove(function(event)
+registerEntityMove(function(event)
     print(event.entity, event.from.x, event.to.x)
 end)
 
-onEntityEquipmentUpdate(function(event)
+registerEntityEquipmentUpdate(function(event)
     print(event.entity, event.slot, event.previous, event.item)
 end)
 
-onEntityEffectUpdate(function(event)
+registerEntityEffectUpdate(function(event)
     print(event.entity, event.action, event.type, event.amplifier, event.duration)
 end)
 ```
@@ -309,6 +309,30 @@ registerAttackBlock(function(data)
     return true -- return false to cancel
 end)
 ```
+
+### Client sign input
+
+Call `registerSignUpdate(fn)` to receive the answer to a local [player.openSign](../player-objects/player/README.md#opensign-lines-tag) prompt. Only the script that opened the prompt receives the event. Editing a world sign or a sign opened by the server does not trigger it. The editor closes before the callback runs, so the callback can open another prompt.
+
+| Field | Value |
+| --- | --- |
+| `id` | Numeric ID returned by `player.openSign` |
+| `tag` | Optional Lua value supplied when opening the prompt |
+| `lines` | Four strings, indexed from 1 to 4, including empty lines |
+| `player` | Local [player entity](/common/datatypes/entity.md) |
+| `world` | Current client world |
+
+```lua
+local function readSign(event)
+    for i = 1, 4 do
+        print(i, event.lines[i])
+    end
+end
+registerSignUpdate(readSign)
+-- Later, call unregisterSignUpdate(readSign) to stop listening.
+```
+
+Registration aliases include `registerSignSubmit`, `registerSignUpdateCallback` and `registerSignSubmitCallback`. Use the matching `unregisterSignUpdate` or `unregisterSignSubmit` function, with or without the `Callback` suffix, to remove a handler. The callback's return value is ignored.
 
 ### `registerSlotClick(function(table))`
 
@@ -481,7 +505,7 @@ end)
 
 Custom packets from server → client (`neoscripts:lua_packet`). Dispatched via `packets` lib (`packets.sendToClient`). Use `"*"` to listen all channels.
 
-**Aliases:** `registerCustomPacket`, `onPacket`, `registerClientPacket`, `registerServerPacket`.
+**Aliases:** `registerCustomPacket`, `registerClientPacket`, `registerServerPacket`.
 
 **Parameters:**
 * `channel` (string) — packet name, e.g. `"balance"`

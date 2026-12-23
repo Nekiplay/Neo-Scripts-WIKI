@@ -25,6 +25,10 @@ local player = require("player")
 local isOpened = player.inventory.isAnyScreenOpened()
 ```
 
+## Local sign controls
+
+For [local prompts](README.md#opensign-lines-tag), `getSignText` and `setSignText` use line indices 0 through 3. The submitted Lua table uses indices 1 through 4. Use `doneSign()` or `confirmSign()` to submit locally and `closeScreen()` to cancel. For ordinary world signs, `doneSign()` sends the edit to the server.
+
 ## `isSignOpened()`
 
 Returns true if sign opened.

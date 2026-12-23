@@ -26,11 +26,11 @@ Return **`false`** to cancel a player action before the server applies it. The s
 
 Each event includes `player`, `world`, `containerId` and `action`. In a [LuaContainer menu](containers.md), `event.container` is the same object returned by `server.openContainer`. In ordinary inventories it is `nil`. Stack fields contain copies and are `nil` for empty stacks. Slot numbers are zero-based menu indices. The same number can refer to different slots in a chest and the player inventory.
 
-| Register | Alias | Unregister |
-| --- | --- | --- |
-| `registerSlotClick(fn)` | `onSlotClick(fn)` | `unregisterSlotClick(fn)` |
-| `registerItemMove(fn)` | `onItemMove(fn)` | `unregisterItemMove(fn)` |
-| `registerItemDrop(fn)` | `onItemDrop(fn)` | `unregisterItemDrop(fn)` |
+| Register | Unregister |
+| --- | --- |
+| `registerSlotClick(fn)` | `unregisterSlotClick(fn)` |
+| `registerItemMove(fn)` | `unregisterItemMove(fn)` |
+| `registerItemDrop(fn)` | `unregisterItemDrop(fn)` |
 
 The register and unregister names also accept a `Callback` suffix. Unregister with the same function reference. These events cover player requests. They do not monitor changes made by hoppers, commands or other server code.
 
@@ -80,11 +80,11 @@ registerItemDrop(preventDrops)
 
 These cancellable server events work in ordinary anvils and [LuaContainer anvils](containers.md#anvils). Each callback receives `player`, `world`, `containerId`, `action`, `name`, `item` (left input) and `material` (right input). Stack fields are copies or `nil`. The `container` field holds the LuaContainer or `nil` for an ordinary anvil.
 
-| Register | Alias | Unregister |
-| --- | --- | --- |
-| `registerAnvilRename(fn)` | `onAnvilRename(fn)` | `unregisterAnvilRename(fn)` |
-| `registerAnvilResult(fn)` | `onAnvilResult(fn)` | `unregisterAnvilResult(fn)` |
-| `registerAnvilEnchant(fn)` | `onAnvilEnchant(fn)` | `unregisterAnvilEnchant(fn)` |
+| Register | Unregister |
+| --- | --- |
+| `registerAnvilRename(fn)` | `unregisterAnvilRename(fn)` |
+| `registerAnvilResult(fn)` | `unregisterAnvilResult(fn)` |
+| `registerAnvilEnchant(fn)` | `unregisterAnvilEnchant(fn)` |
 
 The register and unregister names also support a `Callback` suffix. Returning `false` vetoes the request. The server resynchronizes the menu.
 
@@ -121,15 +121,15 @@ end)
 
 ### Player join and leave
 
-`onPlayerJoin(fn)` runs when a player enters the server. `onPlayerLeave(fn)` runs when the connection ends, including kicks. `onPlayerQuit` is an alias for the leave event. These are notifications. Returning `false` does not cancel login or logout. A respawn or dimension change does not count as a new connection.
+`registerPlayerJoin(fn)` runs when a player enters the server. `registerPlayerLeave(fn)` runs when the connection ends, including kicks. `registerPlayerQuit` is an alias for the leave event. These are notifications. Returning `false` does not cancel login or logout. A respawn or dimension change does not count as a new connection.
 
 Both callbacks receive a table with `player` ([Entity](/common/datatypes/entity.md)), `world` ([World](world.md)), `name` and `uuid` (strings). Use the UUID for session state. On leave, clean up stored data rather than sending packets to the departing player. Loading a script does not replay joins for players already online. Use `server.getOnlinePlayers()` for those players.
 
 | Subscribe | Unsubscribe with the same function |
 | --- | --- |
-| `onPlayerJoin`, `registerPlayerJoin`, `registerPlayerJoinCallback` | `unregisterPlayerJoin`, `unregisterPlayerJoinCallback` |
-| `onPlayerLeave`, `registerPlayerLeave`, `registerPlayerLeaveCallback` | `unregisterPlayerLeave`, `unregisterPlayerLeaveCallback` |
-| `onPlayerQuit`, `registerPlayerQuit`, `registerPlayerQuitCallback` | `unregisterPlayerQuit`, `unregisterPlayerQuitCallback` |
+| `registerPlayerJoin`, `registerPlayerJoinCallback` | `unregisterPlayerJoin`, `unregisterPlayerJoinCallback` |
+| `registerPlayerLeave`, `registerPlayerLeaveCallback` | `unregisterPlayerLeave`, `unregisterPlayerLeaveCallback` |
+| `registerPlayerQuit`, `registerPlayerQuitCallback` | `unregisterPlayerQuit`, `unregisterPlayerQuitCallback` |
 
 This example offers a [resource pack](server.md#player-resource-packs) on join. Set the ZIP URL, save it as `join_pack.lua` and run `/slua load join_pack` before connecting.
 
@@ -139,7 +139,7 @@ local server = require("server")
 local url = "https://example.com/arena.zip"
 local requests = {}
 
-onPlayerJoin(function(event)
+registerPlayerJoin(function(event)
     print(event.name .. " joined")
     requests[event.uuid] = server.sendResourcePack(event.player, url, {
         prompt = "Use the arena textures?",
@@ -147,7 +147,7 @@ onPlayerJoin(function(event)
     })
 end)
 
-onResourcePackStatus(function(event)
+registerResourcePackStatus(function(event)
     local key = event.player.uuid
     if requests[key] ~= event.id then return end
     if event.status == "SUCCESSFULLY_LOADED" then
@@ -156,7 +156,7 @@ onResourcePackStatus(function(event)
     if event.terminal then requests[key] = nil end
 end)
 
-onPlayerLeave(function(event)
+registerPlayerLeave(function(event)
     requests[event.uuid] = nil
     print(event.name .. " left")
 end)
@@ -164,7 +164,7 @@ end)
 
 ### Resource pack status
 
-`onResourcePackStatus(callback)` reports client responses for [resource packs requested by this script](server.md#player-resource-packs). The aliases are `registerResourcePackStatus` and `registerResourcePackStatusCallback`. To unsubscribe, pass the same function to `unregisterResourcePackStatus` or `unregisterResourcePackStatusCallback`.
+`registerResourcePackStatus(callback)` reports client responses for [resource packs requested by this script](server.md#player-resource-packs). The alias is `registerResourcePackStatusCallback`. To unsubscribe, pass the same function to `unregisterResourcePackStatus` or `unregisterResourcePackStatusCallback`.
 
 The callback receives `player`, `world`, the request UUID string `id`, the uppercase `status` and a boolean `terminal`. This event is informational. Returning `false` has no effect.
 
@@ -180,7 +180,7 @@ Only `ACCEPTED` and `DOWNLOADED` are intermediate statuses. A disconnect or expl
 
 ### Virtual sign responses
 
-`registerSignUpdate(fn)` receives one response per submitted [virtual sign](server.md#virtual-sign-input) opened by this script. Aliases include `onSignUpdate`, `registerSignSubmit` and `registerSignUpdateCallback`. Use `unregisterSignUpdate(fn)` to remove the handler. Ordinary sign edits do not trigger this event.
+`registerSignUpdate(fn)` receives one response per submitted [virtual sign](server.md#virtual-sign-input) opened by this script. Aliases include `registerSignSubmit` and `registerSignUpdateCallback`. Use `unregisterSignUpdate(fn)` to remove the handler. Ordinary sign edits do not trigger this event.
 
 | Field | Meaning |
 | --- | --- |
@@ -195,11 +195,11 @@ The server matches the player and virtual sign before dispatch. The prompt is co
 
 Each event includes `entity` and `world`. Equipment and effect notifications compare snapshots at the end of each server tick. The first observation establishes a baseline. Changes that revert within a tick may be missed. Only the server movement event is cancellable.
 
-| Register | Alias | Unregister |
-| --- | --- | --- |
-| `registerEntityMove(fn)` | `onEntityMove(fn)` | `unregisterEntityMove(fn)` |
-| `registerEntityEquipmentUpdate(fn)` | `onEntityEquipmentUpdate(fn)` | `unregisterEntityEquipmentUpdate(fn)` |
-| `registerEntityEffectUpdate(fn)` | `onEntityEffectUpdate(fn)` | `unregisterEntityEffectUpdate(fn)` |
+| Register | Unregister |
+| --- | --- |
+| `registerEntityMove(fn)` | `unregisterEntityMove(fn)` |
+| `registerEntityEquipmentUpdate(fn)` | `unregisterEntityEquipmentUpdate(fn)` |
+| `registerEntityEffectUpdate(fn)` | `unregisterEntityEffectUpdate(fn)` |
 
 The register and unregister names also accept a `Callback` suffix, for example `registerEntityMoveCallback(fn)`. Unregister with the same function reference.
 
@@ -220,7 +220,7 @@ local function unfreeze(player)
     frozen[player.uuid] = nil
 end
 
-onEntityMove(function(event)
+registerEntityMove(function(event)
     if event.player and frozen[event.player.uuid] then
         return false
     end
@@ -234,7 +234,7 @@ end)
 Fires once per changed equipment slot on a living entity. The event includes `slot` (for example `MAINHAND` or `HEAD`), and copies of the old and new item stacks in `previous` and `item`.
 
 ```lua
-onEntityEquipmentUpdate(function(event)
+registerEntityEquipmentUpdate(function(event)
     print(event.entity, event.slot, event.previous, event.item)
 end)
 ```
@@ -244,7 +244,7 @@ end)
 Reports `action` (`"added"`, `"updated"` or `"removed"`), `type` (effect identifier), `amplifier` and `duration` in ticks. Removal reports the last observed values. Normal countdown is ignored.
 
 ```lua
-onEntityEffectUpdate(function(event)
+registerEntityEffectUpdate(function(event)
     print(event.entity, event.type, event.action, event.amplifier, event.duration)
 end)
 ```
@@ -837,7 +837,7 @@ end)
 
 Custom packets from client → server (`neoscripts:lua_packet`). Dispatched via `packets` lib (`packets.sendToServer`). Use `"*"` to listen all channels.
 
-**Aliases:** `registerCustomPacket`, `onPacket`, `registerClientPacket`, `registerServerPacket`.
+**Aliases:** `registerCustomPacket`, `registerClientPacket`, `registerServerPacket`.
 
 **Parameters:**
 * `channel` (string) — packet name, e.g. `"balance"`

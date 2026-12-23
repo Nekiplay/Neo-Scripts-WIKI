@@ -16,6 +16,48 @@ icon: user-alien
 
 ## Functions
 
+### `openSign(lines, tag)`
+
+Open a local sign editor on the client thread. The alias is `player.openSignEditor`. Both arguments are optional. Pass up to four strings in a Lua table indexed from 1 to 4. Missing lines start blank. The cursor starts on line 1 and the player can edit all four lines. Each initial line accepts up to 384 characters. The editor uses Minecraft's normal visual width limit for typing.
+
+The call returns a numeric prompt ID or `nil` if no live player is available, a sign editor or server container is already open, the inventory cursor holds an item or the screen cannot open. The optional `tag` is returned unchanged with the [sign update event](../../general/events.md#client-sign-input).
+
+**Done** closes the editor and delivers the four strings to the script that opened it. **Escape**, replacing the screen and unloading the script cancel the prompt without submitting. No block is placed and no sign update is sent to the server.
+
+Load this client script in a world. Press **F8**, type a quantity and click **Done**. The script displays the result in local chat.
+
+```lua
+-- Press F8, type a quantity on line 1 and click Done.
+local player = require("player")
+local pending
+
+registerKeyEvent(function(key, action)
+    if key ~= 297 or action ~= "Press" then return end
+    local id = player.openSign({
+        "",
+        "Quantity",
+        "Enter 1 to 64",
+        "Click Done"
+    }, "quantity")
+    if id then
+        pending = id
+        return false
+    end
+end)
+
+registerSignUpdate(function(event)
+    if event.id ~= pending or event.tag ~= "quantity" then return end
+    pending = nil
+    local digits = event.lines[1]:match("^%s*([1-9]%d?)%s*$")
+    local amount = tonumber(digits)
+    if not amount or amount > 64 then
+        player.addMessage("Enter a number from 1 to 64. Press F8 to retry.")
+        return
+    end
+    player.addMessage("Selected quantity: " .. amount)
+end)
+```
+
 ### [openContainer, openMenu and getOpenContainer](containers.md)
 
 Build local inventory menus and anvil prompts from a client script.

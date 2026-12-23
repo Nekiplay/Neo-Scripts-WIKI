@@ -99,7 +99,7 @@ end
 
 assert(registerCommand("mymenu", run, suggest), "Could not register /mymenu")
 
-onSlotClick(function(event)
+registerSlotClick(function(event)
     if not event.container or not windows[event.container] then return end
     if event.slot == 4 and event.action == "PICKUP" then
         event.container:close()

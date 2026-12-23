@@ -25,7 +25,7 @@ registerKeyEvent(function(key, action)
     return false
 end)
 
-onSlotClick(function(e)
+registerSlotClick(function(e)
     if not buttons or e.container ~= buttons then return end
     if e.slot == 4 and e.action == "PICKUP" and e.button == 0 then
         prompt = player.openContainer({
@@ -35,13 +35,13 @@ onSlotClick(function(e)
     return false
 end)
 
-onAnvilRename(function(e)
+registerAnvilRename(function(e)
     if prompt and e.container == prompt then
         return e.name:match("^%d%d?$") ~= nil or e.name == ""
     end
 end)
 
-onAnvilResult(function(e)
+registerAnvilResult(function(e)
     if not prompt or e.container ~= prompt then return end
     local count = tonumber(e.name)
     if count and count >= 1 and count <= 64 then
@@ -92,20 +92,20 @@ Each handler receives a table with `player`, `world`, `container` and `container
 
 | Handler | Additional fields |
 | --- | --- |
-| `onSlotClick` | `slot`, `button`, numeric `clickType`, `action`, `item`, `carried` |
-| `onItemMove` | `fromSlot`, `toSlot`, `button`, `action`, `item`, `target` |
-| `onItemDrop` | `slot`, `count`, `wholeStack`, `action`, `item` |
-| `onAnvilRename` | `name`, `previousName`, `item`, `material`, `action` |
-| `onAnvilResult` | `name`, `item`, `material`, `result`, `cost`, `slot`, `button`, `action` |
-| `onAnvilEnchant` | Result fields plus `book`, `enchantments` and `changes` keyed by enchantment ID |
+| `registerSlotClick` | `slot`, `button`, numeric `clickType`, `action`, `item`, `carried` |
+| `registerItemMove` | `fromSlot`, `toSlot`, `button`, `action`, `item`, `target` |
+| `registerItemDrop` | `slot`, `count`, `wholeStack`, `action`, `item` |
+| `registerAnvilRename` | `name`, `previousName`, `item`, `material`, `action` |
+| `registerAnvilResult` | `name`, `item`, `material`, `result`, `cost`, `slot`, `button`, `action` |
+| `registerAnvilEnchant` | Result fields plus `book`, `enchantments` and `changes` keyed by enchantment ID |
 
 Empty stacks appear as `nil`. Slot `-1` means cursor, `-2` means automatic selection and `-999` means outside the window. A click fires first, followed by any result and book upgrade checks, then a move or drop attempt. These events describe intent. A locked slot can still receive a click. Rename runs separately as the user types.
 
-Use `onItemMove(fn)`, `registerItemMove(fn)` or `registerItemMoveCallback(fn)` to subscribe. Remove the same function with `unregisterItemMove(fn)` or `unregisterItemMoveCallback(fn)`. All six events follow this pattern.
+Use `registerItemMove(fn)` or `registerItemMoveCallback(fn)` to subscribe. Remove the same function with `unregisterItemMove(fn)` or `unregisterItemMoveCallback(fn)`. All six events follow this pattern.
 
 ```lua
 local preview = player.openContainer({ type = "anvil", mode = "vanilla" })
-onAnvilEnchant(function(e)
+registerAnvilEnchant(function(e)
     if not preview or e.container ~= preview then return end
     for id, level in pairs(e.changes) do
         player.addMessage(id .. " -> " .. level)

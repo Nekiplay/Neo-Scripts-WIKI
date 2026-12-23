@@ -81,7 +81,7 @@ local server = require("server")
 local url = "https://example.com/arena.zip"
 local packs = {}
 
-onResourcePackStatus(function(event)
+registerResourcePackStatus(function(event)
     local key = event.player.uuid
     if packs[key] ~= event.id then return end
     print("Arena pack", key, event.status)
