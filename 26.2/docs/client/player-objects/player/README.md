@@ -84,7 +84,7 @@ end)
 
 ### Storage
 
-`require("storage")` provides `get(key, default)`, `set(key, value)`, `exists(key)`, `delete(key)` and `increment(key, amount)`. Each script has a JSON file. Use strings, finite numbers, booleans, arrays and tables with string keys. Writes are synchronous.
+[`require("storage")`](../../../common/libs/storage.md) provides `get(key, default)`, `set(key, value)`, `exists(key)`, `delete(key)` and `increment(key, amount)`. Each script has a JSON file. Use strings, finite numbers, booleans, arrays and tables with string keys. Writes are synchronous.
 
 ## Variables
 

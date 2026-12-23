@@ -304,6 +304,48 @@ Dismounts the given passenger from this entity.
 **Returns:**
 * (_boolean_) - `false` if the entity is not a passenger
 
+### Player methods on LuaEntity
+
+These methods work on a server player such as `event.player` or `server.getPlayer(name)`, and on the local client player `require("player").entity`. A client script cannot change what a remote player sees.
+
+| Method | Effect |
+| --- | --- |
+| `entity.setWeather(weather)` | Show `"clear"`, `"rain"` or `"thunder"` for this viewer. |
+| `entity.setTime(ticks)` | Set the displayed overworld clock in ticks. |
+| `entity.setTitleTimes(fadeIn, stay, fadeOut)`, `entity.clearTitle()` | Configure title timing in ticks or clear the title. |
+| `entity.setTabHeaderFooter(header, footer)` | Replace the TAB header and footer. |
+| `entity.setSidebar(title, lines)`, `entity.clearSidebar()` | Show up to 15 lines or clear the sidebar. |
+| `entity.sendParticle(id, pos, count, offset, speed)` | Show a simple particle effect. |
+| `entity.setCompassTarget(pos)`, `entity.stopSound(id)` | Change the compass target or stop a sound. |
+| `entity.openBook(book)`, `entity.readBook(item)` | Display a book or read pages. Omit the item to read the main hand. |
+| `entity.sendToast(title, description, item)` | Show a toast with an optional icon. |
+| `entity.closeInventory()` | Close the current menu. |
+| `entity.countItem(item)`, `entity.hasItem(item, amount)`, `entity.getCooldown(item)` | Query item counts and the remaining cooldown fraction. |
+| `entity.getNearbyPlayers(radius)`, `entity.getTargetBlock(distance)`, `entity.getTargetEntity(distance)` | Find nearby players or look targets. |
+| `entity.getPing()`, `entity.getLocale()` | Read latency in milliseconds and language code. |
+
+Time and weather changes are visual. The next server update can overwrite them.
+
+**Server script**
+
+```lua
+onPlayerJoin(function(event)
+    event.player.setWeather("rain")
+    event.player.setTime(18000)
+end)
+```
+
+**Client script**
+
+```lua
+local player = require("player")
+local viewer = player.entity
+if viewer then
+    viewer.setWeather("clear")
+    viewer.actionBar("Clear skies")
+end
+```
+
 ### Server player utilities
 
 * `player.getData(namespace)`
@@ -342,7 +384,7 @@ Dismounts the given passenger from this entity.
 * `player.setGlowingFor(target,enabled)`
 * `player.setEntityNameFor(target,text)`
 
-Use these on a server player such as `event.player`. `saveState()` returns an in-memory snapshot for one successful `restoreState(state)` on the same UUID. It includes position, dimension, rotation, game mode, abilities, inventory, effects, health, hunger and XP. `getData(namespace)` provides persistent JSON storage by player UUID and namespace. Use a distinct namespace per script.
+Use these on a server player such as `event.player`. `saveState()` returns an in-memory snapshot for one successful `restoreState(state)` on the same UUID. It includes position, dimension, rotation, game mode, abilities, inventory, effects, health, hunger and XP. [`getData(namespace)`](../libs/storage.md) provides persistent JSON storage by player UUID and namespace. Use a distinct namespace per script.
 
 `damage(amount, attacker)` accepts an optional server player as attacker. Flight requires `setAllowFlight(true)`. The visibility methods change entity tracking for a single viewer. `canSee` checks this visibility setting. The glow and custom name are display updates that later entity metadata may replace. `setTabName` updates the player's name for all viewers. Use `sendClickableMessage` with a component containing a click action.
 
@@ -358,7 +400,7 @@ Display a message above this player's hotbar.
 
 Show a centered title on this player's screen. Omitting the subtitle clears the previous one.
 
-These three methods are available only on player entities in server scripts. Each text argument accepts a string, `LuaComponent`, or `LuaComponentBuilder` and preserves formatting.
+`sendMessage` requires a server player. `actionBar` and `title` also work on the local client player. Each text argument accepts a string, `LuaComponent`, or `LuaComponentBuilder` and preserves formatting.
 
 ```lua
 onPlayerJoin(function(event)
