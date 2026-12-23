@@ -4,6 +4,74 @@ icon: bell
 
 # Events
 
+## Book events
+
+| Handler | When it runs |
+| --- | --- |
+| `onBookOpen` / `registerBookOpen` | Opening a book from a held item or through `server.openBook` |
+| `onBookUpdate` / `registerBookUpdate` | Saving or signing a book |
+| `onBookEdit` / `registerBookEdit` | Saving without signing, after BookUpdate |
+| `onBookSign` / `registerBookSign` | Signing, after BookUpdate |
+
+`onBookRead` aliases `onBookOpen`. Use `unregisterBookUpdate(callback)` to remove a handler. Pages are plain text indexed from 1. `event.text` joins pages with a newline. Other fields are `player`, `signed`, `author`, `title`, and `slot`. Virtual prompts also provide `tag` to the opening script and a numeric `id`.
+
+```lua
+registerBookUpdate(function(event)
+    print(event.text)
+    for index, page in ipairs(event.pages) do
+        print(index, page)
+    end
+end)
+```
+
+Return `false` to cancel a normal save or signing operation. Return `{ pages = {"New page"} }` to replace pages, or `{ title = "New title" }` while signing. The server receives ordinary book edits after Minecraft filters the text. A virtual reply is delivered only to the requesting script. Treat all input as untrusted. Closing without submitting does not produce a save event.
+
+## Damage, menus and chat
+
+Use `registerEntityDamage(callback)` or `onEntityDamage(callback)`. Remove the same function with `unregisterEntityDamage(callback)`. The other events in this section follow the same naming convention.
+
+The event runs for living entities before damage mitigation. Return a number or `{ damage = amount }` to replace incoming damage. Return `false`, `{ cancel = true }`, or `{ allow = false }` to cancel. Player victims also trigger `onPlayerDamage` with the adjusted amount.
+
+`event.entity` is the victim. `event.player` is present for players. `event.source` identifies the damage type. `event.attacker` and `event.direct` are optional and can differ for projectiles.
+
+```lua
+registerEntityDamage(function(event)
+    if event.source == "fall" then return false end
+    if event.player then return { damage = event.damage * 0.5 } end
+end)
+```
+
+### Closing a menu
+
+Use `onBeforeInventoryClose` for container menus or `onBeforeChestClose`, `onBeforeAnvilClose`, `onBeforeHopperClose`, `onBeforeShulkerClose`, and `onBeforeSignClose` for individual screens. Return `false` to reject a user close request. The server reopens supported menus after the close packet. Forced closures and the player inventory cannot be vetoed.
+
+Use `onInventoryClose`, `onChestClose`, `onAnvilClose`, `onHopperClose`, `onShulkerClose` and `onSignClose` for notifications. These cannot undo the closure. Menus provide `player`, `containerId` and `type`. Chest events include other menus with the same layout. Signs provide `player`, four `lines`, and for script prompts `id` and `tag`. A sign close is detected only when the server receives the submitted text.
+
+```lua
+onBeforeSignClose(function(event)
+    if event.lines[1] == "" then return false end
+    return { lines = { string.upper(event.lines[1]), event.lines[2], event.lines[3], event.lines[4] } }
+end)
+```
+
+### Messages
+
+`onPlayerChat` and `onPlayerCommand` receive `player` and `message`. Return `false` to cancel. Return a string or `{ message = "..." }` to replace displayed chat text. Signed commands support cancellation only.
+
+### Gameplay
+
+`onPlayerGameModeChange` accepts `gamemode`, `onPlayerHungerChange` accepts `value`, and `onPlayerSneak` and `onPlayerSprint` accept `active` in the returned table. These events also accept `false`. `onPlayerTeleport`, `onPlayerChangeWorld`, `onPlayerPickupItem`, `onPlayerConsumeItem`, `onBlockPlace` and `onExplosion` support cancellation.
+
+Return `{ to = vector }` from a teleport handler to replace the target vector, or `{ radius = 3 }` from `onExplosion` to change the radius. Return `false` from `onPlayerDeath` to keep the player alive with one health point. To allow death while preserving items and XP, use the following handler. A string replaces the death message and `false` hides it.
+
+```lua
+onPlayerDeath(function(event)
+    return { keepInventory = true, keepExperience = true, deathMessage = false }
+end)
+```
+
+Notifications include `onPlayerKill`, `onPlayerRespawn`, `onPlayerJump`, `onEntityDeath`, `onEntitySpawn`, and `onProjectileHit`.
+
 ## Registration Functions
 
 ### `registerUnloadCallback(function)`

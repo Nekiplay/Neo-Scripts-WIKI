@@ -4,6 +4,108 @@ icon: network-wired
 
 # Server
 
+## Opening and reading books
+
+`server.openBook(player, book)` opens a read-only book without giving the player an item. This works with vanilla clients. Pass a written book item, a string, a list of pages, or a table containing `title`, `author` and `pages`. Pages accept strings, `LuaComponent` and `LuaComponentBuilder`. The first argument accepts an online player, name or UUID. The player entity also exposes `player.openBook(book)` and `player.readBook(item)`.
+
+```lua
+local server = require("server")
+local function showRules(player)
+    server.openBook(player, {
+        title = "Rules",
+        author = "Arena",
+        pages = {"Welcome!", "Stay inside the arena."}
+    })
+end
+onPlayerJoin(function(event) showRules(event.player) end)
+```
+
+`server.readBook(player, item)` returns `nil` for a non-book. Omit the item to read the main hand. Read the resulting `pages`, `text`, `title`, `author` and `signed` fields without opening a screen.
+
+### Collecting text
+
+`server.openBookEditor(player, pages, tag, forceVanilla)` works with or without Neo-Scripts on the client. The fourth argument is optional.
+
+* On a vanilla client, the server selects a free hotbar slot and shows a temporary book and quill. Aim at empty space, right-click the book, enter text and press Done or sign the book. If all nine slots are occupied, the call returns `nil`. The item is only displayed on the client. The server restores the slot after submission or timeout.
+* With Neo-Scripts on the client the editor opens automatically. Pass `true` for `forceVanilla` to test the hotbar flow.
+
+A server prompt expires after 1200 ticks, accepts one reply and replaces the previous prompt for that player. The network limit is 30000 bytes of encoded JSON. Each editable page accepts up to 1024 characters, with at most 100 pages.
+
+```lua
+local server = require("server")
+onBookUpdate(function(event)
+    if event.tag ~= "feedback" then return end
+    print(event.text)
+end)
+onPlayerJoin(function(event)
+    local id = server.openBookEditor(event.player, {""}, "feedback")
+    if not id then event.player.sendMessage("Please free a hotbar slot.") end
+end)
+```
+
+## Player utilities
+
+Use `player` from `require("player")` on the client and a player entity such as `event.player` on the server. These methods affect one viewer.
+
+* `clearTitle()`
+* `setTitleTimes(fadeIn,stay,fadeOut)`
+* `setTabHeaderFooter(header,footer)`
+* `setSidebar(title,lines)`
+* `clearSidebar()`
+* `stopSound(id)`
+* `setCompassTarget(pos)`
+* `setWeather(weather)`
+* `setTime(ticks)`
+* `sendParticle(id,pos,count,offset,speed)`
+* `closeInventory()`
+* `getCooldown(item)`
+* `countItem(item)`
+* `hasItem(item,amount)`
+* `getNearbyPlayers(radius)`
+* `getTargetBlock(distance)`
+* `getTargetEntity(distance)`
+* `getLocale()`
+* `getPing()`
+* `openBook(book)`
+* `sendToast(title,description,item)`
+
+Title times are in ticks. Weather accepts `clear`, `rain` or `thunder`. Time and weather are visual changes and may be overwritten by server updates. Sidebar lines are ordered from top to bottom, up to 15. Use a simple particle ID and a vector or `{x=0,y=0,z=0}` for positions and offsets. Cooldown is a fraction from 0 to 1. Target block returns a position. Item queries match item type.
+
+### Timers and boss bars
+
+Use `player` on the client and `server` on the server. Timers use game ticks and stop on script unload. Use `runAsync(fn)` for independent background work and `runSync(fn)` to return to the game thread before touching the world.
+
+```lua
+local api = require("server")
+local bar = api.createBossBar({title = "Ready", color = "GREEN", progress = 1})
+for _, p in pairs(api.getOnlinePlayers()) do bar.addPlayer(p) end
+local seconds = 10
+api.runRepeating(20, 20, function(task)
+    seconds = seconds - 1
+    bar.setProgress(seconds / 10)
+    if seconds == 0 then
+        task.cancel()
+        bar.remove()
+    end
+end)
+```
+
+`runLater(delay, fn)` runs once. Timer handles have `cancel()` and `isCancelled()`. Boss bars support `setTitle`, `setColor`, `setProgress`, `setVisible` and `remove`.
+
+### Storage
+
+`require("storage")` provides `get(key, default)`, `set(key, value)`, `exists(key)`, `delete(key)` and `increment(key, amount)`. Each script has a JSON file. Use strings, finite numbers, booleans, arrays and tables with string keys. Writes are synchronous.
+
+### Server methods
+
+* `server.getOfflinePlayer(uuid)`
+* `server.broadcastTitle(title,subtitle)`
+* `server.broadcastActionBar(text)`
+
+`server.whitelist.add(name)`, `remove(name)` and `contains(name)` use cached profiles. Offline lookup returns a cached name, UUID and online status.
+
+For an arena, call `server.getWorld(dimension).createRegion(first, last)` with two opposite corners. Both corners are included. Region methods include `contains`, `getPlayers`, `getEntities`, `onEnter` and `onLeave`. `save(name)` captures blocks and block entities in memory. `restore(name, done)` and `fill(blockId, done)` process up to 1024 blocks per tick and return a task handle. The callback is optional. Snapshots belong to the region object and are limited to 1048576 blocks.
+
 Server object. Loaded with `require("server")`.
 
 **Example Usage:**

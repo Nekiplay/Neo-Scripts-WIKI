@@ -304,15 +304,80 @@ Dismounts the given passenger from this entity.
 **Returns:**
 * (_boolean_) - `false` if the entity is not a passenger
 
+### Server player utilities
+
+* `player.getData(namespace)`
+* `player.getPlayTime()`
+* `player.getStatistic(id)`
+* `player.heal(amount)`
+* `player.kill()`
+* `player.damage(amount,attacker)`
+* `player.respawn()`
+* `player.setRespawnPoint(pos)`
+* `player.teleportTo(world,pos,yaw,pitch)`
+* `player.setVelocity(velocity)`
+* `player.setAllowFlight(enabled)`
+* `player.setFlying(enabled)`
+* `player.setInvulnerable(enabled)`
+* `player.freeze(enabled)`
+* `player.clearEffects()`
+* `player.resetFallDistance()`
+* `player.setSpectatorTarget(target)`
+* `player.sendClickableMessage(text)`
+* `player.sendBlockChange(pos,block)`
+* `player.resetBlockChange(pos)`
+* `player.giveItem(item,amount)`
+* `player.removeItem(item,amount)`
+* `player.clearInventory()`
+* `player.updateInventory()`
+* `player.setCooldown(item,ticks)`
+* `player.saveState()`
+* `player.restoreState(state)`
+* `player.setTabName(text)`
+* `player.hideEntity(target)`
+* `player.hidePlayer(target)`
+* `player.showEntity(target)`
+* `player.showPlayer(target)`
+* `player.canSee(target)`
+* `player.setGlowingFor(target,enabled)`
+* `player.setEntityNameFor(target,text)`
+
+Use these on a server player such as `event.player`. `saveState()` returns an in-memory snapshot for one successful `restoreState(state)` on the same UUID. It includes position, dimension, rotation, game mode, abilities, inventory, effects, health, hunger and XP. `getData(namespace)` provides persistent JSON storage by player UUID and namespace. Use a distinct namespace per script.
+
+`damage(amount, attacker)` accepts an optional server player as attacker. Flight requires `setAllowFlight(true)`. The visibility methods change entity tracking for a single viewer. `canSee` checks this visibility setting. The glow and custom name are display updates that later entity metadata may replace. `setTabName` updates the player's name for all viewers. Use `sendClickableMessage` with a component containing a click action.
+
+### `entity.sendMessage(text)`
+
+Send a system message to this player's chat. Only the selected player sees it.
+
+### `entity.actionBar(text)`
+
+Display a message above this player's hotbar.
+
+### `entity.title(title, subtitle?)`
+
+Show a centered title on this player's screen. Omitting the subtitle clears the previous one.
+
+These three methods are available only on player entities in server scripts. Each text argument accepts a string, `LuaComponent`, or `LuaComponentBuilder` and preserves formatting.
+
+```lua
+onPlayerJoin(function(event)
+    local player = event.player
+    player.sendMessage("Hello, " .. event.name .. "!")
+    player.actionBar("Use /help to see commands")
+    player.title("Welcome", event.name)
+end)
+```
+
 ### `entity.teleport(x, y, z, onGround)`
 
-Teleport the player entity. Only works on the local player.
+Server scripts can teleport players and other entities within their current world. Client scripts can only move the local player, and the server may correct the position.
 
 **Parameters:**
 * `x` (number)
 * `y` (number)
 * `z` (number)
-* `onGround` (boolean, optional) - default true
+* `onGround` (boolean, optional) - client only, defaults to true
 
 **Returns:**
 * (boolean)

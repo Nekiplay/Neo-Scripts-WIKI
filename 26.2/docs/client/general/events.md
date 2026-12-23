@@ -4,6 +4,59 @@ icon: bell
 
 # Events
 
+## Book events
+
+| Handler | When it runs |
+| --- | --- |
+| `onBookOpen` / `registerBookOpen` | Opening a book on the client |
+| `onBookUpdate` / `registerBookUpdate` | Saving or signing a book |
+| `onBookEdit` / `registerBookEdit` | Saving without signing, after BookUpdate |
+| `onBookSign` / `registerBookSign` | Signing, after BookUpdate |
+
+`onBookRead` aliases `onBookOpen`. Use `unregisterBookUpdate(callback)` to remove a handler. Pages are plain text indexed from 1. `event.text` joins pages with a newline. Other fields are `player`, `signed`, `author`, `title`, and `slot`. Virtual prompts also provide `tag` to the opening script.
+
+```lua
+registerBookUpdate(function(event)
+    print(event.text)
+    for index, page in ipairs(event.pages) do
+        print(index, page)
+    end
+end)
+```
+
+Return `false` to cancel sending the edited book. Return `{ pages = {"New page"} }` to replace pages, or `{ title = "New title" }` while signing. A local editor returns its text only to its owner. An editor opened by a server sends the submitted pages to that server. Closing without submitting does not produce a save event.
+
+## Damage, menus and chat
+
+Use `registerEntityDamage(callback)` or `onEntityDamage(callback)`. Remove the same function with `unregisterEntityDamage(callback)`. The other events in this section follow the same naming convention.
+
+The client receives a damage notification for living entities. Minecraft omits the damage amount. Returning `false` suppresses the local damage reaction only. Server health is unaffected. Player victims also trigger `onPlayerDamage`.
+
+`event.entity` is the victim. `event.player` is present for players. `event.source` identifies the damage type. `event.attacker` and `event.direct` are optional and can differ for projectiles.
+
+```lua
+registerEntityDamage(function(event)
+    print(event.entity.name, event.source)
+end)
+```
+
+### Closing a menu
+
+Use `onBeforeInventoryClose` for container menus or `onBeforeChestClose`, `onBeforeAnvilClose`, `onBeforeHopperClose`, `onBeforeShulkerClose`, and `onBeforeSignClose` for individual screens. Return `false` to reject a user close request. Forced screen changes may bypass the before event.
+
+Use `onInventoryClose`, `onChestClose`, `onAnvilClose`, `onHopperClose`, `onShulkerClose` and `onSignClose` for notifications. These cannot undo the closure. Menus provide `player`, `containerId` and `type`. Chest events include other menus with the same layout. Signs provide `player`, four `lines`, and for script prompts `id` and `tag`.
+
+```lua
+onBeforeSignClose(function(event)
+    if event.lines[1] == "" then return false end
+    return { lines = { string.upper(event.lines[1]), event.lines[2], event.lines[3], event.lines[4] } }
+end)
+```
+
+### Messages
+
+`onPlayerChat` and `onPlayerCommand` receive `player` and `message`. Return `false` to cancel. Return a string or `{ message = "..." }` to change outgoing text. `onSystemMessage` also supports replacement and provides `overlay`.
+
 ## Registration Functions
 
 ### `registerUnloadCallback(function)`
@@ -98,7 +151,7 @@ register2DRenderer(function(context)
     	red = 0, green = 0, blue = 0
     }
     context.renderText(obj2)
-    
+
     local obj3 = {
     	x = 3, y = 13, scale = 0.75,
     	text = "§7by §bNeki_play§7, §bKreedMan",
@@ -391,7 +444,7 @@ Registers a player rotation event from server. Can cancel by returning false.
 ```lua
 registerServerSideRotationEvent(function(yaw, pitch)	
     if yaw and pitch then
-        if (yaw ~= config.rotations.yaw and pitch ~= config.rotations.pitch) and 
+        if (yaw ~= config.rotations.yaw and pitch ~= config.rotations.pitch) and
         (pitch ~= 0 and yaw ~= 0) then
             print("You got rotated!")
         end
@@ -497,7 +550,7 @@ registerSoundPlay(function(info)
     print(info.name) -- example: minecraft:block.anvil.place
     print(info.pitch) -- pitch
     print(info.volume) -- volume
-    print(info.position) -- position 
+    print(info.position) -- position
 end)
 ```
 

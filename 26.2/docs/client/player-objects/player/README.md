@@ -4,6 +4,88 @@ icon: user-alien
 
 # Player
 
+## Opening and reading books
+
+`player.openBook(book)` opens a read-only book without giving the player an item. Pass a written book item, a string, a list of pages, or a table containing `title`, `author` and `pages`. Pages accept strings, `LuaComponent` and `LuaComponentBuilder`.
+
+```lua
+local player = require("player")
+
+    player.openBook({
+        title = "Rules",
+        author = "Arena",
+        pages = {"Welcome!", "Stay inside the arena."}
+    })
+
+```
+
+`player.readBook(item)` returns `nil` for a non-book. Omit the item to read the main hand. Read the resulting `pages`, `text`, `title`, `author` and `signed` fields without opening a screen.
+
+### Collecting text
+
+`player.openBookEditor(pages, tag)` opens a separate writable book without changing the inventory. This is local to the client. Each editable page accepts up to 1024 characters, with at most 100 pages.
+
+```lua
+local player = require("player")
+onBookUpdate(function(event)
+    if event.tag ~= "feedback" then return end
+    print(event.text)
+end)
+player.openBookEditor({""}, "feedback")
+```
+
+## Player utilities
+
+Use `player` from `require("player")` on the client and a player entity such as `event.player` on the server. These methods affect one viewer.
+
+* `clearTitle()`
+* `setTitleTimes(fadeIn,stay,fadeOut)`
+* `setTabHeaderFooter(header,footer)`
+* `setSidebar(title,lines)`
+* `clearSidebar()`
+* `stopSound(id)`
+* `setCompassTarget(pos)`
+* `setWeather(weather)`
+* `setTime(ticks)`
+* `sendParticle(id,pos,count,offset,speed)`
+* `closeInventory()`
+* `getCooldown(item)`
+* `countItem(item)`
+* `hasItem(item,amount)`
+* `getNearbyPlayers(radius)`
+* `getTargetBlock(distance)`
+* `getTargetEntity(distance)`
+* `getLocale()`
+* `getPing()`
+* `openBook(book)`
+* `sendToast(title,description,item)`
+
+Title times are in ticks. Weather accepts `clear`, `rain` or `thunder`. Time and weather are visual changes and may be overwritten by server updates. Sidebar lines are ordered from top to bottom, up to 15. Use a simple particle ID and a vector or `{x=0,y=0,z=0}` for positions and offsets. Cooldown is a fraction from 0 to 1. Target block returns a position. Item queries match item type.
+
+### Timers and boss bars
+
+Use `player` on the client and `server` on the server. Timers use game ticks and stop on script unload. Use `runAsync(fn)` for independent background work and `runSync(fn)` to return to the game thread before touching the world.
+
+```lua
+local api = require("player")
+local bar = api.createBossBar({title = "Ready", color = "GREEN", progress = 1})
+local seconds = 10
+api.runRepeating(20, 20, function(task)
+    seconds = seconds - 1
+    bar.setProgress(seconds / 10)
+    if seconds == 0 then
+        task.cancel()
+        bar.remove()
+    end
+end)
+```
+
+`runLater(delay, fn)` runs once. Timer handles have `cancel()` and `isCancelled()`. Boss bars support `setTitle`, `setColor`, `setProgress`, `setVisible` and `remove`.
+
+### Storage
+
+`require("storage")` provides `get(key, default)`, `set(key, value)`, `exists(key)`, `delete(key)` and `increment(key, amount)`. Each script has a JSON file. Use strings, finite numbers, booleans, arrays and tables with string keys. Writes are synchronous.
+
 ## Variables
 
 ### [input](input.md)
@@ -206,6 +288,24 @@ local pos = player.getPosition()
 local x = pos.x -- Number
 local y = pos.y -- Number
 local z = pos.z -- Number
+```
+
+### `actionBar(text)`
+
+Display a message above the local player's hotbar.
+
+### `title(title, subtitle?)`
+
+Show a title in the center of the local player's screen. Omitting the subtitle clears the previous one.
+
+Both methods accept a string, `LuaComponent`, or `LuaComponentBuilder` for each argument and preserve text formatting.
+
+```lua
+local player = require("player")
+local ComponentBuilder = require("textbuilder")
+
+player.actionBar(ComponentBuilder.new("Checkpoint reached"))
+player.title("Stage 2", "Find the exit")
 ```
 
 ### `getTitle()`
