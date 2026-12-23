@@ -260,6 +260,7 @@ export default defineUserConfig({
           { text: "🖥️ General", link: "/server/general.html" },
           { text: "🔔 Events", link: "/server/events.html" },
           { text: "🌐 Server", link: "/server/server.html" },
+          { text: "LuckPerms", link: "/server/luckperms.html" },
           { text: "Teams and scoreboard", link: "/server/teams.html" },
           { text: "LuaContainer menus", link: "/server/containers.html" },
           { text: "🌍 World", link: "/server/world.html" },

@@ -12,6 +12,20 @@ Server object. Loaded with `require("server")`.
 local server = require("server")
 ```
 
+## World folder
+
+`server.getWorldFolder()` returns the absolute, normalized path to the world save folder shared by all dimensions, or `nil` if the server is unavailable. The existing `server.getRootLevelPath()` returns Minecraft's original path string, which can be relative.
+
+```lua
+local server = require("server")
+local folder = server.getWorldFolder()
+if folder then print(folder) end
+```
+
+## Permissions and groups
+
+Use `server.luckPerms` or `require("luckperms")` to [check permissions and list group members](luckperms.md).
+
 ## Scoreboard and teams
 
 Use `server.getScoreboard()`, `server.scoreboard` or `require("scoreboard")` to manage [teams and scores](/common/datatypes/scoreboard.md#teams). Follow the [team race tutorial](teams.md) for a playable example.

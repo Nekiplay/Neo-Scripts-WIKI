@@ -17,4 +17,5 @@ Server scripts run on the dedicated server (or integrated server host) and have 
 * [General](/server/general.md) - global functions (`print`, `currentScriptName`, `require`)
 * [Events](/server/events.md) - tick handlers and interaction callbacks
 * [Server](/server/server.md) - `require("server")` - levels and online players
+* [LuckPerms](/server/luckperms.md) - `require("luckperms")` - permissions and group membership
 * [World](/server/world.md) - world object returned by `server.getLevel(...)`
