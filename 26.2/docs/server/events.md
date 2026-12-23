@@ -119,6 +119,65 @@ registerAnvilEnchant(function(event)
 end)
 ```
 
+### Player join and leave
+
+`onPlayerJoin(fn)` runs when a player enters the server. `onPlayerLeave(fn)` runs when the connection ends, including kicks. `onPlayerQuit` is an alias for the leave event. These are notifications. Returning `false` does not cancel login or logout. A respawn or dimension change does not count as a new connection.
+
+Both callbacks receive a table with `player` ([Entity](/common/datatypes/entity.md)), `world` ([World](world.md)), `name` and `uuid` (strings). Use the UUID for session state. On leave, clean up stored data rather than sending packets to the departing player. Loading a script does not replay joins for players already online. Use `server.getOnlinePlayers()` for those players.
+
+| Subscribe | Unsubscribe with the same function |
+| --- | --- |
+| `onPlayerJoin`, `registerPlayerJoin`, `registerPlayerJoinCallback` | `unregisterPlayerJoin`, `unregisterPlayerJoinCallback` |
+| `onPlayerLeave`, `registerPlayerLeave`, `registerPlayerLeaveCallback` | `unregisterPlayerLeave`, `unregisterPlayerLeaveCallback` |
+| `onPlayerQuit`, `registerPlayerQuit`, `registerPlayerQuitCallback` | `unregisterPlayerQuit`, `unregisterPlayerQuitCallback` |
+
+This example offers a [resource pack](server.md#player-resource-packs) on join. Set the ZIP URL, save it as `join_pack.lua` and run `/slua load join_pack` before connecting.
+
+```lua
+-- Replace this URL with a direct link to your resource pack ZIP.
+local server = require("server")
+local url = "https://example.com/arena.zip"
+local requests = {}
+
+onPlayerJoin(function(event)
+    print(event.name .. " joined")
+    requests[event.uuid] = server.sendResourcePack(event.player, url, {
+        prompt = "Use the arena textures?",
+        required = false
+    })
+end)
+
+onResourcePackStatus(function(event)
+    local key = event.player.uuid
+    if requests[key] ~= event.id then return end
+    if event.status == "SUCCESSFULLY_LOADED" then
+        event.world.playSoundFor(event.player, "minecraft:entity.player.levelup", 60)
+    end
+    if event.terminal then requests[key] = nil end
+end)
+
+onPlayerLeave(function(event)
+    requests[event.uuid] = nil
+    print(event.name .. " left")
+end)
+```
+
+### Resource pack status
+
+`onResourcePackStatus(callback)` reports client responses for [resource packs requested by this script](server.md#player-resource-packs). The aliases are `registerResourcePackStatus` and `registerResourcePackStatusCallback`. To unsubscribe, pass the same function to `unregisterResourcePackStatus` or `unregisterResourcePackStatusCallback`.
+
+The callback receives `player`, `world`, the request UUID string `id`, the uppercase `status` and a boolean `terminal`. This event is informational. Returning `false` has no effect.
+
+| Status | Meaning |
+| --- | --- |
+| `ACCEPTED` | The client agreed to the request. |
+| `DOWNLOADED` | The file was downloaded. Loading is still in progress. |
+| `SUCCESSFULLY_LOADED` | The client reports that it applied the pack. |
+| `DECLINED` | The player or client settings declined the request. |
+| `INVALID_URL`, `FAILED_DOWNLOAD`, `FAILED_RELOAD`, `DISCARDED` | The request failed or was discarded. |
+
+Only `ACCEPTED` and `DOWNLOADED` are intermediate statuses. A disconnect or explicit removal may end the request without a final callback.
+
 ### Virtual sign responses
 
 `registerSignUpdate(fn)` receives one response per submitted [virtual sign](server.md#virtual-sign-input) opened by this script. Aliases include `onSignUpdate`, `registerSignSubmit` and `registerSignUpdateCallback`. Use `unregisterSignUpdate(fn)` to remove the handler. Ordinary sign edits do not trigger this event.

@@ -16,6 +16,107 @@ local server = require("server")
 
 Use `server.getScoreboard()`, `server.scoreboard` or `require("scoreboard")` to manage [teams and scores](/common/datatypes/scoreboard.md#teams). Follow the [team race tutorial](teams.md) for a playable example.
 
+## Player moderation
+
+These server-side functions use Minecraft's player list, operator list and profile bans. Pass an online player entity, a player name or a UUID string. Kicking requires an online player. Operator and ban functions can also use an offline name or UUID when the server can resolve the profile. Calls must run on the server thread. Use `server.runTask` from worker threads.
+
+| Function | Behavior |
+| --- | --- |
+| `server.kickPlayer(target [, reason])` | Disconnect the player. They may reconnect. |
+| `server.opPlayer(target)` | Grant the server's default operator permissions. |
+| `server.deopPlayer(target)` | Remove the player's explicit operator entry. |
+| `server.isOp(target)` | Check Minecraft's operator status. |
+| `server.banPlayer(target [, reason [, seconds]])` | Add a profile ban and disconnect the player if online. Omit the duration for a permanent ban. |
+| `server.unbanPlayer(target)` | Remove the profile ban. |
+| `server.isBanned(target)` | Check for an active profile ban. |
+
+Short aliases are `kick`, `op`, `deop`, `ban` and `unban`. Changes return `true` when applied and `false` when the target cannot be resolved or no change was made. Existing bans are preserved. Kick and ban protect the singleplayer host. Reasons accept strings or text components. A duration must be a positive whole number of seconds. Use `nil` for the default reason when specifying a duration.
+
+```lua
+local server = require("server")
+
+-- Example calls for trusted server code. Only run the action you intend.
+-- server.kickPlayer("Alex", "Please reconnect")
+-- server.opPlayer("Alex")
+-- server.deopPlayer("Alex")
+-- server.banPlayer("Alex", "Match rules violation", 600)
+-- server.unbanPlayer("Alex")
+
+registerCommand("checkban", function(name, args, sender, ctx)
+    if not args[1] then ctx.reply("Usage: /checkban <player>") return false end
+    ctx.reply(server.isBanned(args[1]) and "Banned" or "No active ban found")
+end, nil, true)
+```
+
+These functions run with server authority. The fourth argument `true` restricts the example command to administrators. Keep moderation actions out of public callbacks unless you check the caller's permissions.
+
+## Player resource packs
+
+Use `server.sendResourcePack(player, url [, options])` to request a resource pack for one online player. The player argument accepts a player entity, an online player name or a UUID string. The client downloads the ZIP directly from the supplied HTTP or HTTPS URL. Use a link to the ZIP itself, not a file sharing preview page. The archive should contain `pack.mcmeta` at its root.
+
+```lua
+local server = require("server")
+local id = server.sendResourcePack("Alex", "https://example.com/arena.zip")
+```
+
+The result is a UUID string identifying this request, or `nil` if the player is unavailable. Each call creates a new ID. Keep the ID to match status events or remove the pack. A returned ID only confirms that the request was sent. The client may accept automatically, prompt or decline according to its settings. Wait for `SUCCESSFULLY_LOADED` before using pack-specific assets.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `sha1` | `""` | Optional 40-character hexadecimal SHA-1 of the ZIP. Refresh it whenever the file changes. |
+| `prompt` | `nil` | A string or text component shown when Minecraft asks the player to accept |
+| `required` | `false` | Mark the pack as required in the Minecraft prompt. Declining a required pack can disconnect the player. |
+
+You can also pass the SHA-1 string directly as the third argument. Invalid URLs and malformed hashes raise a Lua error. Calls run on the server thread. Use `server.runTask` when calling from a worker.
+
+`server.removeResourcePack(player, id)` returns `true` when the removal packet was sent. Any server script can remove a pack sent through this API by passing its ID and the original player on the same connection. The script that sent the pack receives its status events. Other packs stay in place. Unloading the script requests removal of its active packs. Disconnecting clears the player's requests. The aliases are `pushResourcePack` and `popResourcePack`.
+
+### Try the arena pack command
+
+Replace the example URL, save the code as `<world>/neoscripts/scripts/resource_pack.lua` and run `/slua load resource_pack`. Run `/arenapack` as a player. Check the server log for [status events](events.md#resource-pack-status). Use `/arenapack remove` to remove the pack.
+
+```lua
+-- Replace this URL with a direct link to your resource pack ZIP.
+local server = require("server")
+local url = "https://example.com/arena.zip"
+local packs = {}
+
+onResourcePackStatus(function(event)
+    local key = event.player.uuid
+    if packs[key] ~= event.id then return end
+    print("Arena pack", key, event.status)
+    if event.terminal and event.status ~= "SUCCESSFULLY_LOADED" then
+        packs[key] = nil
+    end
+end)
+
+registerCommand("arenapack", function(name, args, sender, ctx)
+    local player = ctx.player
+    if not player then ctx.reply("Players only.") return false end
+    local key = player.uuid
+    if args[1] and args[1] ~= "remove" then
+        ctx.reply("Usage: /arenapack [remove]")
+        return false
+    end
+
+    if packs[key] then
+        server.removeResourcePack(player, packs[key])
+        packs[key] = nil
+    end
+    if args[1] == "remove" then return end
+
+    packs[key] = server.sendResourcePack(player, url, {
+        prompt = "Use the arena textures for this match?",
+        required = false
+    })
+    if not packs[key] then
+        ctx.reply("Could not send the resource pack.")
+        return false
+    end
+    ctx.reply("Resource pack requested.")
+end)
+```
+
 ## Player containers and commands
 
 See [LuaContainer menus](containers.md) for all layouts, methods, transfer rules and a complete server script.
