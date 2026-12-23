@@ -102,6 +102,10 @@ icon: user-alien
 
 **health** (_number_)
 
+**absorption** (_number_, read-only) - current absorption in health points, separate from regular health.
+
+**absorption_hearts** / **absorptionHearts** (_number_, read-only) - current yellow hearts. Four absorption points equal two yellow hearts.
+
 **max\_health** (_number_)
 
 **is\_alive** (_boolean_)
@@ -125,6 +129,35 @@ icon: user-alien
 **is\_child** / **is\_baby** (_boolean_)
 
 ### Player only
+
+**hunger** (_integer_) - food level from 0 (empty) to 20 (full). Writes discard the fractional part and clamp the result to this range. Lowering hunger also caps saturation at the new food level.
+
+**saturation** (_number_) - food reserve used before hunger decreases. Accepts fractional values from 0 to the current hunger level.
+
+Both fields are writable for players and return `nil` for other entities. Use a server script for authoritative values. A client may have incomplete food data for other players, and server updates can overwrite local edits.
+
+Set hunger first when refilling both values.
+
+```lua
+registerPlayerJoin(function(event)
+    local player = event.player
+    player.hunger = 20
+    player.saturation = 12.5
+end)
+```
+
+**saturation_hearts** / **saturationHearts** (_number_, read-only) - estimated ordinary hearts the player can recover from fast natural regeneration while resting. The estimate stops when saturation runs out or health reaches its maximum. It excludes slower regeneration and potion effects. It returns zero at full health, below 20 food, without saturation or when the player is dead. On the server it also returns zero when natural regeneration is disabled.
+
+The server uses the current exhaustion and regeneration timer. The client may lack those values and the server's game rules. Movement, damage, food and custom healing rules can change the outcome.
+
+```lua
+registerPlayerJoin(function(event)
+    local player = event.player
+    print("Current hearts", player.health / 2)
+    print("Yellow hearts", player.absorption_hearts)
+    print("Estimated recovery", player.saturation_hearts)
+end)
+```
 
 **skin** (_string_) - player skin texture
 
