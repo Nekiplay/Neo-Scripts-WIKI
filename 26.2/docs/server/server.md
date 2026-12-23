@@ -12,6 +12,10 @@ Server object. Loaded with `require("server")`.
 local server = require("server")
 ```
 
+## Scoreboard and teams
+
+Use `server.getScoreboard()`, `server.scoreboard` or `require("scoreboard")` to manage [teams and scores](/common/datatypes/scoreboard.md#teams). Follow the [team race tutorial](teams.md) for a playable example.
+
 ## Player containers and commands
 
 See [LuaContainer menus](containers.md) for all layouts, methods, transfer rules and a complete server script.

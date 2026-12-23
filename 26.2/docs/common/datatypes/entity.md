@@ -132,6 +132,8 @@ icon: user-alien
 
 **inventory** ([Inventory](inventory.md)) - player inventory
 
+**team** ([Team](scoreboard.md#teams) or nil) - current Minecraft scoreboard team
+
 **scoreboard** ([Scoreboard](scoreboard.md)) - level scoreboard of the player
 
 ### ItemFrame and ItemEntity only

@@ -564,6 +564,34 @@ local world = server.getLevel()
 world.playSound(0, 64, 0, "minecraft:block.anvil.place", 100, 1)
 ```
 
+## `playSoundFor(player, soundIdentifier [, volume, pitch])`
+
+Send a sound to one player in this world. Nearby players receive no sound packet, even if they stand at the same position. The aliases are `playSoundForPlayer` and `playPrivateSound`.
+
+```lua
+world.playSoundFor(player, "minecraft:entity.player.levelup")
+world.playSoundFor(player, 10, 64, -3, "minecraft:block.anvil.place", 80, 1)
+world.playSoundFor(player, { x = 10, y = 64, z = -3 }, "minecraft:block.bell.use")
+```
+
+- `player` accepts a player entity, numeric entity ID, name or UUID string. Use `event.world` with `event.player` to target the correct dimension.
+- The sound starts at the player's current position by default. Supply three coordinates, a [vector3](/common/datatypes/vector3.md) or an XYZ table before the sound ID for a positional sound. Distance affects audibility.
+- `volume` defaults to 100 percent and is clamped to 0 through 100. `pitch` must be positive and defaults to 1.
+- The function returns `true` when the packet is sent. It returns `false` for an unavailable player, a different dimension, an invalid position or a malformed sound ID. The client must have the sound available, including any custom resource pack sounds.
+- Call this on the server thread. Use `server.runTask` from worker threads.
+
+Save this example as `private_sound.lua` in the server scripts directory and run `/slua load private_sound`. Stand next to another player and right-click the air with a compass.
+
+```lua
+-- Right-click the air with a compass. Only the player holding it hears the chime.
+registerUseItemCallback(function(event)
+    if event.hand ~= "MAIN_HAND" or not event.item then return end
+    if event.item.identifier ~= "minecraft:compass" then return end
+
+    event.world.playSoundFor(event.player, "minecraft:block.note_block.chime", 80, 1.2)
+end)
+```
+
 ## `executeCommand(command [, x, y, z])` / `world.runCommand(...)`
 
 Executes a server command as a virtual source with full operator permissions (`PermissionSet.ALL_PERMISSIONS`). Command output is suppressed. The leading `/` is optional.
