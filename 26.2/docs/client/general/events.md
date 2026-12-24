@@ -607,9 +607,9 @@ end)
 unregisterClientTick(myCallback)
 ```
 
-### `registerMouseButtonEvent(function(button, action))`
+### `registerMouseButtonEvent(function(button, action, mouseX, mouseY))`
 
-Registers a client mouse-button callback. Buttons are 0 for left, 1 for right, and 2 for middle. Actions are `"Press"`, `"Release"`, and `"Repeat"`. Return `false` to consume the event before Minecraft processes it. Return `true` or nothing to allow it. Use the same callback with `unregisterMouseButtonEvent(callback)` to remove it.
+Registers a client mouse-button callback. Buttons are 0 for left, 1 for right, and 2 for middle. Actions are `"Press"`, `"Release"`, and `"Repeat"`. The callback also receives cursor coordinates `mouseX` and `mouseY` in GUI-scaled pixels. Return `false` to consume the event before Minecraft processes it. Return `true` or nothing to allow it. Use the same callback with `unregisterMouseButtonEvent(callback)` to remove it.
 
 ```lua
 local menuOpen = true
@@ -620,3 +620,4 @@ registerMouseButtonEvent(function(button, action)
     end
 end)
 ```
+For a complete input field using 2D rendering, keyboard input, and mouse focus, see [input-box.lua](../examples/input-box.lua).

@@ -182,3 +182,4 @@ register2DRenderer(function(ctx)
     ctx.renderCircle(cx, cy, 24, 15, 20, 30, 230)
 end)
 ```
+For a complete clickable input box using `register2DRenderer`, see [input-box.lua](../examples/input-box.lua).

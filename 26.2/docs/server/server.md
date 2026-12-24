@@ -166,6 +166,41 @@ end, nil, true)
 
 These functions run with server authority. The fourth argument `true` restricts the example command to administrators. Keep moderation actions out of public callbacks unless you check the caller's permissions.
 
+## Sending Lua scripts to clients
+
+`server.requestClientScript(player, name, source)` sends Lua source to a Neo Scripts client and returns a request ID. It returns `nil` if another request is already pending for that player. Script names may contain letters, digits, dots, underscores and hyphens, up to 48 characters. Source must be between 1 and 30000 UTF-8 bytes.
+
+Calls from `registerPlayerJoin` are supported. The request waits for the player to finish joining and for the network channel to become ready.
+
+Clients choose a policy for each server address in the multiplayer screen. **Ask** is the default and prompts for each script. **Allow** runs scripts automatically. **Deny** rejects requests. The setting is stored in `config/neoscripts/server-scripts.properties`.
+
+```lua
+local server = require("server")
+local pending = {}
+
+registerClientScriptStatus(function(event)
+    local playerName = pending[event.id]
+    if not playerName then return end
+    pending[event.id] = nil
+    print(("Client script for %s: %s"):format(playerName, event.status))
+end)
+
+registerPlayerJoin(function(event)
+    local id = server.requestClientScript(event.player, "welcome", [[
+        print("Welcome to the server!")
+    ]])
+    if not id then
+        print("Could not queue client script for", event.name)
+        return
+    end
+    pending[id] = event.name
+    print("Queued client script for", event.name, id)
+end)
+```
+
+`registerClientScriptStatus(callback)` receives `player`, request `id` and `status`. Status values are `accepted`, `declined`, `unavailable`, `timeout`, `busy`, `error` and `disconnected`. `accepted` means the client reported that the source ran successfully. Responses are informational and must not be used as proof of trust or permissions.
+
+Allow mode gives server Lua code access to the client's Java APIs, files and programs. Only enable it for servers you trust.
 ## Player resource packs
 
 Use `server.sendResourcePack(player, url [, options])` to request a resource pack for one online player. The player argument accepts a player entity, an online player name or a UUID string. The client downloads the ZIP directly from the supplied HTTP or HTTPS URL. Use a link to the ZIP itself, not a file sharing preview page. The archive should contain `pack.mcmeta` at its root.

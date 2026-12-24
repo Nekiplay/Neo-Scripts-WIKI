@@ -230,6 +230,9 @@ registerPlayerLeave(function(event)
 end)
 ```
 
+### Client script status
+
+`registerClientScriptStatus(callback)` reports answers to `server.requestClientScript` calls made by the same server script. The callback receives `player`, request `id` and one of `accepted`, `declined`, `unavailable`, `timeout`, `busy`, `error` or `disconnected`. `accepted` means the client reports that the Lua source ran successfully. This event is informational. Returning `false` has no effect.
 ### Resource pack status
 
 `registerResourcePackStatus(callback)` reports client responses for [resource packs requested by this script](server.md#player-resource-packs). The alias is `registerResourcePackStatusCallback`. To unsubscribe, pass the same function to `unregisterResourcePackStatus` or `unregisterResourcePackStatusCallback`.
