@@ -606,3 +606,17 @@ end)
 -- Later:
 unregisterClientTick(myCallback)
 ```
+
+### `registerMouseButtonEvent(function(button, action))`
+
+Registers a client mouse-button callback. Buttons are 0 for left, 1 for right, and 2 for middle. Actions are `"Press"`, `"Release"`, and `"Repeat"`. Return `false` to consume the event before Minecraft processes it. Return `true` or nothing to allow it. Use the same callback with `unregisterMouseButtonEvent(callback)` to remove it.
+
+```lua
+local menuOpen = true
+registerMouseButtonEvent(function(button, action)
+    if menuOpen and button == 0 and action == "Press" then
+        print("Menu click")
+        return false
+    end
+end)
+```

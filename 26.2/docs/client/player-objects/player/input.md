@@ -405,3 +405,13 @@ local pressed = player.input.isPressedAttack()
 local player = require("player")
 local pressed = player.input.isPressedUse()
 ```
+
+## Mouse capture
+
+`player.input.grabMouse()` releases mouse capture and shows the cursor. `player.input.ungrabMouse()` captures the mouse and hides the cursor. Both return a boolean indicating whether the operation succeeded.
+
+```lua
+local player = require("player")
+player.input.ungrabMouse() -- capture mouse
+player.input.grabMouse()   -- release capture and show cursor
+```

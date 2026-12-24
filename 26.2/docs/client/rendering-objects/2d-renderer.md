@@ -156,3 +156,29 @@ register2DRenderer(function(context)
     end
 end
 ```
+
+## Mouse and screen properties
+
+The 2D renderer context exposes live properties in GUI-scaled coordinates.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `mouseX`, `mouseY` | number | Mouse position |
+| `leftMouseDown`, `rightMouseDown` | boolean | Current mouse-button state |
+| `screenWidth`, `screenHeight` | number | Scaled screen size |
+
+## `renderCircle(x, y, radius, red, green, blue, alpha)`
+
+Draws a filled circle. Coordinates and radius use GUI-scaled pixels. Color channels range from 0 to 255. The alpha channel supports transparency without polygon fan seams.
+
+## `renderArc(x, y, outerRadius, innerRadius, startAngle, endAngle, red, green, blue, alpha)`
+
+Draws a filled ring sector. Angles are in radians, with zero pointing right and positive angles moving clockwise on screen. Set `innerRadius` to zero for a pie sector. Scanline filling avoids overlap seams between adjacent transparent sectors.
+
+```lua
+register2DRenderer(function(ctx)
+    local cx, cy = ctx.screenWidth / 2, ctx.screenHeight / 2
+    ctx.renderArc(cx, cy, 90, 28, -math.pi / 2, 0, 40, 130, 220, 180)
+    ctx.renderCircle(cx, cy, 24, 15, 20, 30, 230)
+end)
+```
