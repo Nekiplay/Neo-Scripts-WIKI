@@ -71,13 +71,19 @@ icon: sword
 
 **lore** (_table list_)
 
-**enchantments** / **ench** (_table list_) - vanilla enchantments
+**enchantments** / **ench** (_table list_, writable_) - vanilla enchantments
 
-**hypixel\_enchantments** / **hypixel\_ench** (_table list_) - Hypixel enchantments with name and level fields
+**hypixel\_enchantments** / **hypixel\_ench** (_table list_, writable_) - Hypixel enchantments with name and level fields
+
+**model\_id** / **model** (_string_, writable_) - string model selector in custom model data used by resource packs.
+
+**custom\_model\_data** (_number_, writable_) - numeric model selector in custom model data.
+
+**item\_model** (_string_, writable_) - direct item model identifier, for example minecraft:item/diamond_sword.
 
 **map** ([map](map.md))
 
-**nbt** (_string_) - item NBT data
+**nbt** (_string_, writable_) - item NBT data in SNBT format. Assigning NBT requires the same item ID as the current stack.
 
 **profile** (_table_) - player head profile of the item (only for items with a profile component, e.g. player heads):
 * `id` (_table_) - UUID split into 4 numbers
