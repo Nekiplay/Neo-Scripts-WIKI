@@ -292,6 +292,87 @@ end)
 ```
 
 <figure><img src="../../.gitbook/assets/изображение (11).png" alt=""><figcaption></figcaption></figure>
+## `renderShader(target, source, option)`
+
+Applies a fragment shader or image texture from `registerWorldRenderer`. Each call requests an effect for the current rendered frame, so call it from the registered callback every frame. For each target, the last call in the frame wins. The method returns `true` when accepted, or `false, message` when loading fails.
+
+The second argument is either GLSL source beginning with `#version 330`, or a path to a shader or image file. File paths are resolved relative to the game directory. Shader source is cached. When a file changes, its modification time triggers a reload. A screen shader uses `InSampler`. The `world` target also provides `DepthSampler` with Minecraft's reverse depth.
+
+### Screen shader targets
+
+| Target | What the selection callback receives |
+| --- | --- |
+| `world` | Full world color and depth. Runs before first-person hands and the HUD. |
+| `outline` | A `LuaItemStack` for each dropped item render state in the frame. |
+| `mob_outline` | A `LuaEntity` for each visible mob in the frame. Players and armor stands are skipped. |
+| `held_outline` | First-person hand slots. The callback receives `LuaItemStack, "main"|"off"`. |
+| `hand_outline` | Redraws the visible first-person arm and sleeve into an alpha mask. |
+| `hand_item_outline` | Combines captured arms and standard first-person item models into one alpha mask. |
+
+For `outline`, `mob_outline` and `held_outline`, the third argument is a Lua selection function. Return `nil` or `false` to skip, `true` for white, or an integer `0xRRGGBB` to put a marker color into the silhouette. The GLSL program decides how to draw the edge.
+
+The selection function for `mob_outline` can read `mob.health` and `mob.max_health`. If multiple scripts request the same outline target during a frame, the last submitted mask color for an entity and the last submitted GLSL program are used. Outline targets currently include dropped item entities and living mobs.
+
+### Image targets
+
+For `hands`, `players`, `mobs`, `items`, `held`, `ground` and `sky`, the second argument is an image file path. PNG, JPEG, GIF and other formats supported by Java ImageIO are accepted. Animated GIFs are played in a loop. The per-file decoded frame budget is capped at 67,108,864 total pixels.
+
+- `hands` replaces first-person arm and sleeve skin textures.
+- `players` and `mobs` replace the base skin texture for living models.
+- Passing a living entity applies its individual model texture and takes priority over a group target.
+- `items` replaces ordinary item model textures outside the GUI. `held` and `ground` take priority for the matching display context.
+- `sky` draws a skybox. Its optional third argument accepts `"auto"`, `"repeat"` or `"cross"`. A cross image uses a 4 by 3 horizontal cube net.
+
+### Examples
+
+These examples are also available as Lua files in [render-shaders](../examples/render-shaders/README.md).
+
+A cyan diamond outline reads each dropped stack in Lua and places a marker color into the silhouette:
+
+```lua
+local fragment = [[#version 330
+uniform sampler2D InSampler;
+in vec2 texCoord;
+out vec4 fragColor;
+void main() {
+    vec2 px = 1.0 / vec2(textureSize(InSampler, 0));
+    vec4 center = texture(InSampler, texCoord);
+    vec4 nearest = vec4(0.0);
+    for (int y = -2; y <= 2; ++y) {
+        for (int x = -2; x <= 2; ++x) {
+            if (x*x + y*y > 4) continue;
+            vec4 s = texture(InSampler, texCoord + vec2(x,y) * px);
+            if (s.a > 0.0) nearest = distance(s.rgb, vec3(1,0,1)) < .01
+                ? vec4(.26,.85,1,1) : nearest;
+        }
+    }
+    fragColor = nearest * (1.0 - center.a);
+}
+]]
+registerWorldRenderer(function(ctx)
+    local ok, err = ctx.renderShader("outline", fragment, function(stack)
+        if stack.identifier == "minecraft:diamond" then return 0xFF00FF end
+    end)
+    if not ok then error(err) end
+end)
+```
+
+This mob example uses red below 5 HP, yellow at or below half health, and green above half:
+
+```lua
+local function healthColor(mob)
+    if mob.health < 5 then return 0xFF3030 end
+    if mob.health <= mob.max_health * 0.5 then return 0xFFD52A end
+    return 0x38EB65
+end
+registerWorldRenderer(function(ctx)
+    local ok, err = ctx.renderShader("mob_outline", fragment, healthColor)
+    if not ok then error(err) end
+end)
+```
+
+The example files include the fragment shader source for the mob outline, a fog effect that reads depth, a red hand outline, a cyan diamond outline and a combined hand/item outline without an interior seam.
+
 ## Draw-list geometry
 
 Call these methods with a dot inside `registerWorldRenderer`. Positions and radii use world coordinates in blocks. Line width uses screen pixels. Each call draws for the current frame and returns `true` on submission or `nil` for rejected geometry or a missing renderer.
