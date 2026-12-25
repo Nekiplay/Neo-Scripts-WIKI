@@ -308,7 +308,31 @@ registerWorldRenderer(function(ctx)
 end)
 ```
 
-A point such as `p1` or `center` can be a `vector3d`, a named table like `a`, or an indexed table like `{0, 65, 0}`. Each individual point can also expand to three consecutive numbers. Methods with a `points` parameter take one array. The original `renderQuad` has stricter point requirements, described below.
+### WorldDrawPoint
+
+`WorldDrawPoint` is the name the Lua editor uses for a position in the world, measured in blocks. You can pass any of these values directly as `p1`, `p2`, another vertex, or `center`.
+
+| Form | Example |
+| --- | --- |
+| A `vector3d` | `creator.createVector3d(10, 65, 20)` |
+| A table with named coordinates | `{x = 10, y = 65, z = 20}` |
+| An array in X, Y, Z order | `{10, 65, 20}` |
+
+Each point needs all three coordinates. `ScreenDrawPoint` belongs to the 2D renderer and uses GUI pixels. For individual world points, you can also pass three consecutive numbers. For `renderPolyline` and `renderConvexPolyFilled`, pass one array of points.
+
+```lua
+local creator = require("creator")
+local a = creator.createVector3d(10, 65, 20)
+local b = {x = 12, y = 65, z = 20}
+local c = {12, 67, 20}
+
+registerWorldRenderer(function(ctx)
+    ctx.renderLine(a, b, 90, 190, 255, 255, 3, false)
+    ctx.renderPolyline({a, c, b}, 255, 180, 90, 255, 2, false, false)
+end)
+```
+
+The original `renderQuad` and `renderLinesFromPoints` read vectors or tables with named fields. Use `{x = 10, y = 65, z = 20}` for those methods.
 
 Arguments after the geometry are optional. To keep a default in the middle of a call, pass `nil` in that position. Color channels are integers from 0 to 255. Alpha 0 is transparent and 255 is opaque. Set `throughWalls` to `false` to let solid blocks hide the shape.
 
