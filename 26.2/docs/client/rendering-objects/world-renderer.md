@@ -46,24 +46,47 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (4).png" alt=""><figcaption></figcaption></figure>
 
-## `renderText(x, y, z, text, scale, throughWalls, red, green, blue, qx, qy, qz, qw)`
+## `renderItemStack(x, y, z, item, scale, spinDegreesPerSecond, bob, yaw, pitch, roll)`
 
-Draws a 3D text.
+Draws an item with optional yaw, pitch and roll in degrees. Set spinDegreesPerSecond to 0 for a fixed orientation. Pass an item ID such as `"minecraft:diamond"` or an `ItemStack` / `LuaItemStack`. `scale` defaults to 1. Automatic spin defaults to 45 degrees per second, and `bob` defaults to 0.08 blocks. Set both to 0 to keep the item still.
 
-**Parameters:**
-
-* `object` (table (x, y, z, red, green, blue, text, scale, through\_walls))
-
-**Returns:**
-
-* (boolean) Return true if successfully
-
-**Example Usage:**
+Use a `vector3d` for `pos` in the following overload.
 
 ```lua
--- Example code showing how to use the function
-registerWorldRenderer(function(context)
-    context.renderText(args)
+ctx.renderItemStack(pos, item, scale, spinDegreesPerSecond, bob, yaw, pitch, roll)
+```
+
+- `yaw` rotates around the Y axis.
+- `pitch` rotates around the X axis.
+- `roll` rotates around the Z axis.
+
+Omitted angles default to 0. Automatic spin is added to the chosen orientation. If you supply only some angles, the others default to zero.
+
+```lua
+registerWorldRenderer(function(ctx)
+    ctx.renderItemStack(0.5, 65, 0.5, "minecraft:diamond", 1, 0, 0, 45, 20, 10)
+end)
+```
+
+## `renderText(x, y, z, text, scale, red, green, blue, throughWalls, yaw, pitch, roll)`
+
+Draws text with optional yaw, pitch and roll in degrees. `scale` defaults to 1. Pass RGB values from 0 to 255 for the text color. The default is white. `throughWalls` follows `blue` directly and defaults to `true`.
+
+Use a `vector3d` for `pos` in the following overload.
+
+```lua
+ctx.renderText(pos, text, scale, red, green, blue, throughWalls, yaw, pitch, roll)
+```
+
+- `yaw` rotates around the Y axis.
+- `pitch` rotates around the X axis.
+- `roll` rotates around the Z axis.
+
+Omit all three angles to face the camera. Pass 0, 0, 0 to lock the orientation to the world. If you supply only some angles, the others default to zero.
+
+```lua
+registerWorldRenderer(function(ctx)
+    ctx.renderText(0.5, 66, 0.5, "Diamond", 1, 90, 230, 255, false, 45, 0, 10)
 end)
 ```
 
@@ -115,26 +138,26 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (7).png" alt=""><figcaption></figcaption></figure>
 
-`renderImage(path, x, y, z, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ,`\
-`red, green, blue, alpha, throughWalls)`
-----------------------------------------
+## `renderImage(path, x, y, z, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ, red, green, blue, alpha, throughWalls, yaw, pitch, roll)`
 
-Draws a 3D line from cursor.
+Draws a local image with optional yaw, pitch and roll in degrees. Pass the file `path` first, then the position and display `width` and `height`. `regionWidth` and `regionHeight` default to 1. All three offsets default to 0. The four RGBA channels each default to 255. `throughWalls` defaults to `true`.
 
-**Parameters:**
-
-* `object` (table (x, y, z, red, green, blue))
-
-**Returns:**
-
-* (boolean) Return true if successfully
-
-**Example Usage:**
+Use a `vector3d` for `pos` in the following overload.
 
 ```lua
--- Example code showing how to use the function
-registerWorldRenderer(function(context)
-	context.renderImage(args)
+ctx.renderImage(path, pos, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ, red, green, blue, alpha, throughWalls, yaw, pitch, roll)
+```
+
+- `yaw` rotates around the Y axis.
+- `pitch` rotates around the X axis.
+- `roll` rotates around the Z axis.
+
+Omit all three angles to face the camera. Pass 0, 0, 0 to lock the orientation to the world. If you supply only some angles, the others default to zero.
+
+```lua
+registerWorldRenderer(function(ctx)
+    ctx.renderImage("config/neoscripts/scripts/images/logo.png", 0.5, 67, 0.5, 1, 1,
+        1, 1, 0, 0, 0, 255, 255, 255, 255, false, 45, 0, 10)
 end)
 ```
 
@@ -522,17 +545,3 @@ ctx.renderNgonFilled(x, y, z, radius, sides, yaw, pitch, roll, red, green, blue,
 ```lua
 ctx.renderNgonFilled(1, 65, 1, 1.5, 6, 0, 90, 0, 80, 190, 255, 160, false)
 ```
-
-## Floating item
-
-`renderItemStack(x, y, z, item, scale, spinDegreesPerSecond, bob, yaw, pitch, roll)` accepts an item ID string, `ItemStack`, or `LuaItemStack`. Coordinates also accept a vector value. Scale defaults to 1, spin speed to 45 degrees per second, and bob amplitude to 0.08 blocks. The last three rotation values use degrees.
-
-```lua
-ctx.renderItemStack(0.5, 65, 0.5, 'minecraft:diamond', 1, 0, 0, 45, 20, 0)
-```
-
-## Text and image rotation
-
-`renderText(x, y, z, text, scale, red, green, blue, throughWalls, yaw, pitch, roll)` accepts numeric coordinates or a vector value. Omit all three optional Euler angles to keep text facing the camera.
-
-`renderImage(path, x, y, z, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ, red, green, blue, alpha, throughWalls, yaw, pitch, roll)` accepts numeric coordinates or a vector value in place of x/y/z. Region dimensions default to 1, offsets to 0, and omitted rotation angles keep the image facing the camera. Angles are in degrees.
