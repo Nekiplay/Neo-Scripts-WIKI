@@ -6,7 +6,7 @@ icon: bell
 
 ## Client script status
 
-Use server.requestClientScript(player, name, source, assets?) to ask an online Neo Scripts client to run Lua source. The optional fourth argument is an array of image and font filenames located in the server config/neoscripts/server-modules directory. See the [Client scripts](client-scripts.md) page for accepted file types, transfer limits, policy behavior, and cleanup.
+Use server.requestClientScript(player, name, source, assets?) to ask an online Neo Scripts client to run Lua source. The optional fourth argument is an array of up to 512 distinct image and font filenames located in the server config/neoscripts/server-modules directory. Each file can be up to 4 GiB. See the [Client scripts](client-scripts.md) page for accepted file types, transfer limits, policy behavior, and cleanup.
 
 onClientScriptStatus(function(event) ... end) fires once in the script that created a request. The event has player, id, and status fields. Status values include accepted, declined, unavailable, timeout, busy, error, and disconnected.
 

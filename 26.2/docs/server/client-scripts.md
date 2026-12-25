@@ -60,7 +60,7 @@ local id = server.requestClientScript(player, "welcome", [[
 
 Use basenames in client rendering calls. Directories are not accepted. The client downloads assets only after the player accepts the request or the saved policy allows it. The script starts after every asset has been checked and installed.
 
-Allowed assets are PNG, JPEG (.jpg or .jpeg), TTF, and OTF. Filenames may have 1–64 ASCII letters, numbers, underscores, and hyphens before the extension. A request may contain 16 distinct assets, up to 8 MiB each and 16 MiB total. Images are limited to 4096 pixels per side and 8,388,608 pixels total. Font sizes can range from 1 through 256 pixels.
+Allowed assets are PNG, JPEG (.jpg or .jpeg), TTF, and OTF. Filenames may have 1–64 ASCII letters, numbers, underscores, and hyphens before the extension. A request may contain up to 512 distinct assets, each up to 4 GiB. Images are limited to 4096 pixels per side and 8,388,608 pixels total. Font sizes can range from 1 through 256 pixels.
 
 Downloads are stored in a temporary request directory under the client's config/neoscripts/server-modules. Disconnecting unloads server scripts and removes downloaded files. Client-installed files with matching names are preserved. A server may also use files already present in its own modules folder with modules.loadScript.
 

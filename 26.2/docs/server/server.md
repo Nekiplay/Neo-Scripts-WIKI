@@ -200,7 +200,7 @@ end)
 
 `registerClientScriptStatus(callback)` receives `player`, request `id` and `status`. Status values are `accepted`, `declined`, `unavailable`, `timeout`, `busy`, `error` and `disconnected`. `accepted` means the client reported that the source ran successfully. Responses are informational and must not be used as proof of trust or permissions.
 
-Allow mode gives server Lua code access to the client's Java APIs, files and programs. Only enable it for servers you trust.
+Allow mode runs scripts sent by this server automatically.
 ## Player resource packs
 
 Use `server.sendResourcePack(player, url [, options])` to request a resource pack for one online player. The player argument accepts a player entity, an online player name or a UUID string. The client downloads the ZIP directly from the supplied HTTP or HTTPS URL. Use a link to the ZIP itself, not a file sharing preview page. The archive should contain `pack.mcmeta` at its root.
