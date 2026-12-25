@@ -23,140 +23,33 @@ register2DRenderer(function(context)
 end)
 ```
 
-## `getTextWidth(str)`
+## getTextWidth(text)
 
-raws a 2D text.
+Returns the rendered width of a string in GUI-scaled pixels.
 
-**Parameters:**
+## renderText(x, y, text, red, green, blue, alpha, shadow, scale)
 
-* `object` (table (x, y, red, green, blue, text))
+Draws text at GUI-scaled screen coordinates. Color channels are 0–255. shadow defaults to true and scale defaults to 1.
 
-**Returns:**
+## renderImage(path, x, y, width, height, u, v, regionWidth, regionHeight)
 
-* (number)
+Draws an image from a local file path. The source region arguments u, v, regionWidth, and regionHeight are optional. Region dimensions default to the image width and height.
 
-**Example Usage:**
+## renderRect(x, y, width, height, red, green, blue, alpha)
 
-```lua
--- Example code showing how to use the function
-register2DRenderer(function(context)
-    local text = "§6Hypixel Cry §7v1.1.3"
-    local wigth = context.getTextWidth(text)
-end)
-```
+Draws a filled rectangle. Color channels are 0–255 and alpha supports transparency.
 
-## `renderText(object)`
+## renderLine(x1, y1, x2, y2, red, green, blue, alpha, thickness)
 
-Draws a 2D text.
+Draws a line between two screen points. thickness defaults to 1.
 
-**Parameters:**
+## renderPolygon({points = {{x=..., y=...}, ...}, red=..., green=..., blue=..., alpha=...})
 
-* `object` (table (x, y, red, green, blue, text))
+Draws a filled polygon. This method takes one options table. Its points field is an array of point tables with x and y fields. At least three points are required.
 
-**Returns:**
+## renderItemStack(x, y, itemStack, scale, owner, decorations)
 
-* (boolean) Return true if successfully
-
-**Example Usage:**
-
-```lua
--- Example code showing how to use the function
-register2DRenderer(function(context)
-    local obj2 = {
-    	x = 3, y = 3, scale = 1,
-    	text = "§6Hypixel Cry §7v1.1.3",
-    	red = 0, green = 0, blue = 0
-    }
-    context.renderText(obj2)
-    
-    local obj3 = {
-    	x = 3, y = 13, scale = 0.75,
-    	text = "§7by §bNeki_play§7, §bKreedMan",
-    	red = 0, green = 0, blue = 0
-    }
-    context.renderText(obj3)
-end)
-```
-
-## `renderImage(object)`
-
-Draws a 2D text.
-
-**Parameters:**
-
-* `object` (table (x, y, path, width, height))
-
-**Returns:**
-
-* (boolean) Return true if successfully
-
-**Example Usage:**
-
-```lua
--- Example code showing how to use the function
-register2DRenderer(function(context)
-    local obj = {
-    	x = 1, y = 4,
-    	width = 16, height = 16,
-    	path = "config/neoscripts/scripts/images/logo.png",
-    }
-    context.renderImage(obj)
-end)
-```
-
-## `renderRect(object)`
-
-Draws a 2D rectangle.
-
-**Parameters:**
-
-* `object` (table (x, y, width, height, red, green, blue, alpha))
-
-**Returns:**
-
-* (boolean) Return true if successfully
-
-**Example Usage:**
-
-```lua
--- Example code showing how to use the function
-register2DRenderer(function(context)
-    local obj = {
-    	x = 1, y = 1,
-    	width = 16, height = 16,
-    	red = 255, green = 0, blue = 0,
-    }
-    context.renderRect(obj)
-end)
-```
-
-## `renderItemStack(object)`
-
-Draws a 2D Item.
-
-**Parameters:**
-
-* `object` (table)
-
-**Returns:**
-
-* (boolean) Return true if successfully
-
-**Example Usage:**
-
-```lua
--- Example code showing how to use the function
-register2DRenderer(function(context)
-    local item = player.inventory.getStack(0)
-    if item then
-        context.renderItemStack{
-            x = 3, y = 34,
-    	    itemStack = item, scale = 0.75
-        }
-    end
-end
-```
-
+Draws an ItemStack or LuaItemStack at screen coordinates. scale defaults to 1. owner is an optional living entity and decorations defaults to false.
 ## Mouse and screen properties
 
 The 2D renderer context exposes live properties in GUI-scaled coordinates.
@@ -182,4 +75,23 @@ register2DRenderer(function(ctx)
     ctx.renderCircle(cx, cy, 24, 15, 20, 30, 230)
 end)
 ```
+
+## Shapes, rings, and arcs
+
+`renderRing(x, y, outerRadius, innerRadius, red, green, blue, alpha)` draws a complete ring.
+
+`renderSector(x, y, radius, startAngle, endAngle, red, green, blue, alpha)` draws a filled sector from the center. `renderArc(x, y, outerRadius, innerRadius, startAngle, endAngle, red, green, blue, alpha)` draws a ring sector. `renderArcStroke(x, y, outerRadius, thickness, startAngle, endAngle, red, green, blue, alpha)` draws its outline. Angles are radians, zero points right, and positive angles go clockwise on screen.
+
+```lua
+ctx.renderRing(100, 100, 48, 42, 90, 190, 255, 220)
+ctx.renderSector(100, 100, 38, 0, math.pi / 3, 90, 190, 255, 180)
+ctx.renderArcStroke(100, 100, 56, 3, math.pi, math.pi * 1.7, 150, 230, 255, 255)
+```
+
+## Draw-list shapes
+
+Available methods include `renderTriangle`, `renderTriangleFilled`, `renderQuad`, `renderQuadFilled`, `renderPolyline`, `renderConvexPolyFilled`, `renderBezierQuadratic`, `renderBezierCubic`, `renderEllipse`, `renderEllipseFilled`, `renderNgon`, and `renderNgonFilled`.
+
+`renderPolyline(points, red, green, blue, alpha, width, closed)` takes an array of points. Bezier methods take three or four x/y point pairs followed by RGBA and optional outline width. Ellipse takes center, x and y radii, rotation in degrees, RGBA, and optional width. Ngon takes center, radius, side count, rotation in degrees, RGBA, and optional width. Filled forms omit width. Color channels range from 0 to 255.
+
 For a complete clickable input box using `register2DRenderer`, see [input-box.lua](../examples/input-box.lua).

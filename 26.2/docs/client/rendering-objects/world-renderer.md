@@ -269,3 +269,22 @@ end)
 ```
 
 <figure><img src="../../.gitbook/assets/изображение (11).png" alt=""><figcaption></figcaption></figure>
+## Draw-list geometry
+
+Added geometry methods include `renderLine`, `renderTriangle`, `renderTriangleFilled`, `renderQuad`, `renderOutlineQuad`, `renderQuadFilled`, `renderPolyline`, `renderBezierQuadratic`, `renderBezierCubic`, `renderEllipse`, `renderEllipseFilled`, `renderNgon`, and `renderNgonFilled`. Polyline takes a point array. Point values can be vectors or coordinate tables where supported. Outlines take RGBA, line width, and `throughWalls`. Filled shapes take RGBA and `throughWalls`.
+
+Ellipse arguments are center, x and y radii, yaw, pitch, roll, RGBA, optional line width, and `throughWalls`. Ngon arguments are center, radius, side count, yaw, pitch, roll, RGBA, optional line width, and `throughWalls`. Angles are in degrees.
+
+## Floating item
+
+`renderItemStack(x, y, z, item, scale, spinDegreesPerSecond, bob, yaw, pitch, roll)` accepts an item ID string, `ItemStack`, or `LuaItemStack`. Coordinates also accept a vector value. Scale defaults to 1, spin speed to 45 degrees per second, and bob amplitude to 0.08 blocks. The last three rotation values use degrees.
+
+```lua
+ctx.renderItemStack(0.5, 65, 0.5, 'minecraft:diamond', 1, 0, 0, 45, 20, 0)
+```
+
+## Text and image rotation
+
+`renderText(x, y, z, text, scale, red, green, blue, throughWalls, yaw, pitch, roll)` accepts numeric coordinates or a vector value. Omit all three optional Euler angles to keep text facing the camera.
+
+`renderImage(path, x, y, z, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ, red, green, blue, alpha, throughWalls, yaw, pitch, roll)` accepts numeric coordinates or a vector value in place of x/y/z. Region dimensions default to 1, offsets to 0, and omitted rotation angles keep the image facing the camera. Angles are in degrees.
