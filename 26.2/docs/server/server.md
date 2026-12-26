@@ -170,9 +170,11 @@ These functions run with server authority. The fourth argument `true` restricts 
 
 `server.requestClientScript(player, name, source)` sends Lua source to a Neo Scripts client and returns a request ID. It returns `nil` if another request is already pending for that player. Script names may contain letters, digits, dots, underscores and hyphens, up to 48 characters. Source must be between 1 and 30000 UTF-8 bytes.
 
+Use `server.requestClientScripts(player, name, scripts, files?)` or pass a script array to `server.requestClientScript` for one approval and one final status. Entries accept Lua source strings, `{file = "hud/main.lua"}` or inline `{file = "hud/main.lua", lines = {"local ui = require('ui')", "ui.draw()"}}`. See [batch requests and relative require](client-scripts.md#multiple-scripts-in-one-request).
+
 Calls from `registerPlayerJoin` are supported. The request waits for the player to finish joining and for the network channel to become ready.
 
-Clients choose a policy for each server address in the multiplayer screen. **Ask** is the default and prompts for each script. **Allow** runs scripts automatically. **Deny** rejects requests. The setting is stored in `config/neoscripts/server-scripts.properties`.
+Clients choose a policy for each server address in the multiplayer screen. **Ask** is the default and prompts once per request. **Allow** runs scripts automatically. **Deny** rejects requests. The setting is stored in `config/neoscripts/server-scripts.properties`.
 
 ```lua
 local server = require("server")

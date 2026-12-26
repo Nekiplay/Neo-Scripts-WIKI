@@ -28,13 +28,100 @@ The player entity can be passed directly from onPlayerJoin. The server waits up 
 
 | Status | Meaning |
 |---|---|
-| accepted | The client started the script. |
+| accepted | The client started all requested scripts. |
 | declined | The player declined, closed the prompt, or denied scripts from this server. |
 | unavailable | The client did not register the Neo Scripts channel. |
 | timeout | The request or prompt expired. |
 | busy | The client is already handling a request. |
 | error | Sending or starting the script failed. |
 | disconnected | The player disconnected before responding. |
+
+## Multiple scripts in one request
+
+Use `server.requestClientScripts(player, name, scripts, files?)` to queue a batch.
+The existing `server.requestClientScript` also accepts an array as its third argument.
+One ID, one policy decision and one final status cover the entire batch.
+Both peers need a version with batch support.
+
+~~~lua
+local server = require("server")
+local pending = {}
+
+local scripts = {
+    {
+        file = "hud/main.lua",
+        lines = {
+            'local theme = require("theme", true)',
+            'local shared = require("shared", true)',
+            'print(shared.title, theme.color)',
+        }
+    },
+    {
+        file = "menu/main.lua",
+        lines = [[
+            local theme = require("theme", true)
+            local shared = require("shared", true)
+            print(shared.title, theme.color)
+        ]]
+    }
+}
+
+local files = {
+    {file = "hud/theme.lua", lines = 'return {color = "blue"}'},
+    {file = "menu/theme.lua", lines = 'return {color = "green"}'},
+    {file = "shared.lua", lines = 'return {title = "Neo Scripts"}'},
+}
+
+onPlayerJoin(function(event)
+    local id = server.requestClientScripts(event.player, "welcome", scripts, files)
+    if id then pending[id] = true end
+end)
+
+onClientScriptStatus(function(event)
+    if not pending[event.id] then return end
+    pending[event.id] = nil
+    print("welcome", event.id, event.status)
+end)
+~~~
+
+This example prints `Neo Scripts blue` and `Neo Scripts green`. Both entries use
+the same module name, and each finds its own copy next to its main file.
+
+| Entry in the scripts array | How it runs |
+|---|---|
+| `"print('hello')"` | One script containing this code |
+| `{lines = {"local x = 1", "print(x)"}}` | One script formed by joining lines with a newline |
+| `{file = "hud/main.lua", lines = source}` | Inline code with a virtual filename. The server does not read the file |
+| `{file = "hud/main.lua"}` | Read a Lua file under the server's `config/neoscripts/server-modules/` |
+
+The optional files array accepts disk filenames such as `"hud/theme.lua"`,
+`"logo.png"` and `"sky.fsh"`, or inline modules with both `file` and `lines`.
+A file in this array runs only when required. List each path once. String entries
+in the scripts array are always code. Unnamed entries use `entry_1.lua`,
+`entry_2.lua` and so on, based on their position.
+
+The client starts entries in order in separate script environments after all
+files arrive. A failure stops startup and unloads entries already started for
+the request. Side effects such as printed messages can remain.
+`accepted` indicates that every entry started. The player can still have only
+one pending request at a time.
+
+### Module lookup
+
+For `require("theme")` inside `hud/main.lua`, the client checks `hud/theme.lua`,
+then `theme.lua` at the request root, then the allowed built-ins.
+Nested modules use their own folder, including in callbacks. Both
+`require("ui.colors")` and `require("ui/colors.lua")` work.
+Use `require("theme", true)` to cache the result by resolved path for that entry.
+Downloaded Lua stays in request memory. The resolver cannot read local client scripts.
+
+Each batch accepts 1–32 entries and up to 512 files including those entries.
+Each Lua file must contain 1–30000 UTF-8 bytes of nonblank source. Bytecode is rejected.
+Lua paths use forward slashes and up to 240 characters including the extension.
+Each folder and filename stem uses 1–64 ASCII letters, digits, underscores or hyphens.
+Paths must be unique ignoring case. Absolute paths, parent segments and reserved
+device names are rejected.
+
 
 ## Client Lua API
 
@@ -58,11 +145,11 @@ local id = server.requestClientScript(player, "welcome", [[
 ]], { "logo.png", "heading.ttf" })
 ~~~
 
-Use basenames in client rendering calls. Directories are not accepted. The client downloads assets only after the player accepts the request or the saved policy allows it. The script starts after every asset has been checked and installed.
+Use basenames in client rendering calls. Only Lua files support subdirectories. The client downloads assets only after the player accepts the request or the saved policy allows it. The script starts after every asset has been checked and installed.
 
-Allowed assets are PNG, JPEG (.jpg or .jpeg), TTF, and OTF. Filenames may have 1–64 ASCII letters, numbers, underscores, and hyphens before the extension. A request may contain up to 512 distinct assets, each up to 4 GiB. Images are limited to 4096 pixels per side and 8,388,608 pixels total. Font sizes can range from 1 through 256 pixels.
+Allowed files include Lua source, PNG, JPEG, GIF (up to 32 MiB), GLSL shaders (up to 1 MiB), TTF and OTF. Filenames may have 1–64 ASCII letters, numbers, underscores, and hyphens before the extension. A request may contain up to 512 distinct assets, subject to per-type limits. Images are limited to 4096 pixels per side and 8,388,608 pixels total. Font sizes can range from 1 through 256 pixels.
 
-Downloads are stored in a temporary request directory under the client's config/neoscripts/server-modules. Disconnecting unloads server scripts and removes downloaded files. Client-installed files with matching names are preserved. A server may also use files already present in its own modules folder with modules.loadScript.
+Downloaded media and shaders are stored in a temporary request directory under the client's config/neoscripts/server-modules. Disconnecting unloads server scripts and removes downloaded files. Client-installed files with matching names are preserved. The separate modules.loadScript helper uses files installed by the client in its server-modules folder.
 
 ## Server script network modules
 

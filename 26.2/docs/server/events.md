@@ -6,7 +6,7 @@ icon: bell
 
 ## Client script status
 
-Use server.requestClientScript(player, name, source, assets?) to ask an online Neo Scripts client to run Lua source. The optional fourth argument is an array of up to 512 distinct image and font filenames located in the server config/neoscripts/server-modules directory. Each file can be up to 4 GiB. See the [Client scripts](client-scripts.md) page for accepted file types, transfer limits, policy behavior, and cleanup.
+Use server.requestClientScript(player, name, source, assets?) to ask an online Neo Scripts client to run Lua source. For a batch, use `server.requestClientScripts(player, name, scripts, files?)`. The client returns one final status for the whole request. Files can include Lua modules, images, fonts and shaders. See the [Client scripts](client-scripts.md) page for accepted file types, transfer limits, policy behavior, and cleanup.
 
 onClientScriptStatus(function(event) ... end) fires once in the script that created a request. The event has player, id, and status fields. Status values include accepted, declined, unavailable, timeout, busy, error, and disconnected.
 
@@ -239,7 +239,7 @@ end)
 
 ### Client script status
 
-`registerClientScriptStatus(callback)` reports answers to `server.requestClientScript` calls made by the same server script. The callback receives `player`, request `id` and one of `accepted`, `declined`, `unavailable`, `timeout`, `busy`, `error` or `disconnected`. `accepted` means the client reports that the Lua source ran successfully. This event is informational. Returning `false` has no effect.
+`registerClientScriptStatus(callback)` reports answers to `server.requestClientScript` and `server.requestClientScripts` calls made by the same server script. The callback receives `player`, request `id` and one of `accepted`, `declined`, `unavailable`, `timeout`, `busy`, `error` or `disconnected`. `accepted` means the client reports that the Lua source ran successfully. This event is informational. Returning `false` has no effect.
 ### Resource pack status
 
 `registerResourcePackStatus(callback)` reports client responses for [resource packs requested by this script](server.md#player-resource-packs). The alias is `registerResourcePackStatusCallback`. To unsubscribe, pass the same function to `unregisterResourcePackStatus` or `unregisterResourcePackStatusCallback`.
