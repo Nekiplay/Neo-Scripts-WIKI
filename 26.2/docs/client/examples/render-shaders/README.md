@@ -26,6 +26,10 @@ These files work with `ctx.renderShader` inside `registerWorldRenderer`. See [Wo
 - [held_map.lua](held_map.lua) changes the map paper texture while preserving map contents.
 - [world_shaders.lua](world_shaders.lua) assigns local image files to render targets.
 - [equipment_shaders.lua](equipment_shaders.lua) assigns independent images to player armor, horse armor and saddles.
+- [armor_stars.lua](armor_stars.lua) adds animated procedural stars over diamond player armor with a GLSL fragment shader.
+- [sky_stars.lua](sky_stars.lua) draws stars across a 4×3 skybox using a fragment shader.
+- [sky_faces.lua](sky_faces.lua) builds a skybox from six individual images.
+- [sky_layers.lua](sky_layers.lua) blends an animated GIF and transparent PNG using two named samplers.
 
 ## Textured relief models
 

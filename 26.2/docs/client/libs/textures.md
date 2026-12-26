@@ -40,6 +40,23 @@ Player arguments can be a `LuaEntity` or player name. `head`, `cape` and `elytra
 look up the corresponding player texture. `textures.resource(id)` returns a loaded
 resource texture by resource identifier. Each lookup can return `nil` if unavailable.
 
+## Replace a texture resource
+
+Call `textures.replace(kind, name, path)` once at startup. The name is relative to
+`textures/<kind>/` and omits the PNG extension. Every model referencing the resource
+uses the replacement. Installing or clearing replacements reloads client resources.
+
+~~~lua
+local textures = require("textures")
+textures.replace("block", "minecraft:diamond_ore", "shaders/ore.gif")
+textures.replace("item", "minecraft:diamond", "shaders/diamond.png")
+textures.replace("entity", "minecraft:zombie/zombie", "shaders/zombie.png")
+~~~
+
+Item and block images become square sprites of 16 to 512 pixels. GIF frame times
+round to game ticks. The full frame strip must fit within 16384 pixels vertically.
+Entity replacements use static images. Use `ctx.renderShader("mobs", path)` for a GIF.
+
 ## Cache cleanup
 
 `textures.clear()`, `textures.clearCache()` and `textures.cleanup()` release cached textures.

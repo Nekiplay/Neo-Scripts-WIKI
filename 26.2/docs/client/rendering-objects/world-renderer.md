@@ -294,11 +294,62 @@ end)
 <figure><img src="../../.gitbook/assets/изображение (11).png" alt=""><figcaption></figcaption></figure>
 ## `renderShader(target, source, option, condition)`
 
+Use `ctx.renderShader(target, {source = ...})` for every target. Sky and equipment
+accept an image, GIF, GLSL text, shader file or stage table in the same field.
+For example, swap `"shaders/sky.gif"` for `"shaders/sky.fsh"` or `{frag = fragment}`.
+
+~~~lua
+local player = require("player")
+local sky = {source = "shaders/sky.gif", layout = "repeat", condition = player.isSneaking}
+registerWorldRenderer(function(ctx)
+    assert(ctx.renderShader("sky", sky))
+end)
+~~~
+
+The optional `condition` receives no arguments for sky and world. Use `select` for
+outline color callbacks. Put `blocks`, `radius` and `separate` next to `source` for
+block masks. The positional syntax below remains available for existing scripts.
+
 Applies a fragment shader or image texture from `registerWorldRenderer`. Each call requests an effect for the current rendered frame, so call it from the registered callback every frame. For each target, the last call in the frame wins. The method returns `true` when accepted, or `false, message` when loading fails.
 
 The second argument is either GLSL source beginning with `#version 330`, or a path to a shader or image file. File paths are resolved relative to the game directory. Shader source is cached. When a file changes, its modification time triggers a reload. A screen shader uses `InSampler`. The `world` target also provides `DepthSampler` with Minecraft's reverse depth. GLSL compilation errors, the failing target, shader source and exception are written to the game console and `latest.log`; an unchanged broken shader is logged once.
 
+### Multiple images
+
+For six sky faces, pass all six paths in `source`. The client builds the cross
+automatically at 256×256 per face. See [sky faces](../examples/render-shaders/sky_faces.lua).
+
+~~~lua
+local sky = {source = {
+    left = "left.png", front = "front.png", right = "right.png",
+    back = "back.png", up = "up.png", down = "down.png"
+}}
+registerWorldRenderer(function(ctx)
+    assert(ctx.renderShader("sky", sky))
+end)
+~~~
+
+For a custom graphics shader on sky, equipment, world or masks, use
+`textures = {Aurora = "aurora.gif", Stars = "stars.png"}` alongside `source`.
+Declare each name as a case-sensitive `uniform sampler2D` in GLSL. Up to eight
+additional textures are supported. `InSampler` and `DepthSampler` are reserved.
+Server scripts must include each file in the request and use bare filenames.
+See [sky layers](../examples/render-shaders/sky_layers.lua).
+
 ### Short names and GLSL stages
+
+For `world`, `screen` and `post`, use a zero-argument condition. It runs once per
+call each frame. Returning false or nil skips this request before loading the shader
+and still returns success. The condition can occupy the third or fourth argument.
+
+~~~lua
+local player = require("player")
+registerWorldRenderer(function(ctx)
+    assert(ctx.renderShader("world", "twilight.fsh", nil, player.isSneaking))
+end)
+~~~
+
+See [server shader delivery](../../server/server.md#sending-shaders-and-gifs) for remote assets.
 
 | Target | Aliases |
 |---|---|
@@ -311,7 +362,7 @@ The second argument is either GLSL source beginning with `#version 330`, or a pa
 | `world` | `screen`, `post` |
 | `players`, `player_armor`, `horse_armor`, `third_person_held` | `player`, `armor`, `horse`, `third_held`, respectively |
 
-For screen and mask targets, pass a table of GLSL strings or file paths as the second argument.
+For screen, mask, equipment and sky targets, pass a table of GLSL strings or file paths as the second argument.
 Image targets accept image paths. The graphics pass uses a screen triangle with three vertices
 identified by `gl_VertexID`. The original model geometry is unavailable in this pass.
 
@@ -423,6 +474,15 @@ local function healthColor(mob)
     return 0x38EB65, 0.45
 end
 ```
+
+The targets `player_armor`, `horse_armor`, `saddle` and `sky` accept an image path,
+inline GLSL starting with `#version`, a .frag, .fsh or .glsl file, or a graphics
+stage table such as `{frag = fragment}`. The fragment shader reads the original
+equipment layer or End sky texture through `InSampler`. Preserve the sampled alpha
+for cutouts. Equipment output is 512×256. Sky shaders use 512×512 per repeated
+face by default or a 1024×768 cube net with `"cross"`.
+See [armor stars](../examples/render-shaders/armor_stars.lua) and
+[sky stars](../examples/render-shaders/sky_stars.lua).
 
 Use `ctx.renderShader("player_armor", path, "auto", condition)` to filter equipment.
 The optional fourth argument receives a copied `LuaItemStack` and its wearer as a `LuaEntity`.

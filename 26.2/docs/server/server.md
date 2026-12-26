@@ -201,6 +201,38 @@ end)
 `registerClientScriptStatus(callback)` receives `player`, request `id` and `status`. Status values are `accepted`, `declined`, `unavailable`, `timeout`, `busy`, `error` and `disconnected`. `accepted` means the client reported that the source ran successfully. Responses are informational and must not be used as proof of trust or permissions.
 
 Allow mode runs scripts sent by this server automatically.
+
+### Sending shaders and GIFs
+
+Pass a fourth argument to `server.requestClientScript` with a list of filenames.
+Place them under `config/neoscripts/server-modules/` on the server. Each filename
+uses 1–64 ASCII letters, digits, underscores or hyphens before the extension.
+Transfer starts after approval. The client runs the script once all files arrive.
+The renderer accepts inline GLSL starting with `#version` and files from this request.
+The client deletes temporary files when the session ends.
+
+~~~lua
+local server = require("server")
+onPlayerJoin(function(event)
+    local source = [=[
+        local player = require("player")
+        registerWorldRenderer(function(ctx)
+            assert(ctx.renderShader("sky", {source = "aurora.gif", layout = "repeat"}))
+            assert(ctx.renderShader("world", {source = "twilight.fsh", condition = player.isSneaking}))
+        end)
+    ]=]
+    local id = server.requestClientScript(event.player, "twilight", source,
+        {"twilight.fsh", "aurora.gif"})
+    if not id then print("Another client request is pending") end
+end)
+~~~
+
+The sky animates continuously. Crouching enables the world effect. Stage tables
+can also refer to uploaded files, for example `{vert = "pass.vsh", frag = "twilight.fsh"}`.
+Shader files must contain UTF-8 GLSL starting with `#version` and fit within 1 MiB.
+Supported extensions are .glsl, .frag, .fsh, .vert, .vsh, .geom, .gsh, .tesc, .tese,
+.comp and .csh. GIFs can be up to 32 MiB with at most 4096 frames, 4096 pixels per
+side and 16,777,216 total canvas pixels across frames. Both peers need this update.
 ## Player resource packs
 
 Use `server.sendResourcePack(player, url [, options])` to request a resource pack for one online player. The player argument accepts a player entity, an online player name or a UUID string. The client downloads the ZIP directly from the supplied HTTP or HTTPS URL. Use a link to the ZIP itself, not a file sharing preview page. The archive should contain `pack.mcmeta` at its root.
