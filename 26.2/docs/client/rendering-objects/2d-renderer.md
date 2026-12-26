@@ -4,6 +4,48 @@ icon: browser
 
 # 2D renderer
 
+## `renderShader(source, [options])`
+
+Use `context.renderShader(source, x, y, width, height, [options])` for a rectangle.
+Call it each frame in `register2DRenderer`. Both forms return `true` when queued or skipped by a condition, or `false, message` on a request or shader loading error.
+
+The full-screen form processes the whole frame. The rectangle form uses the same top-left GUI coordinates as `renderRect` and requires positive dimensions. By default shaders run after the Minecraft GUI and before ImGui. Set `under = true` to draw before the Minecraft GUI. Calls within each phase run in order. Both `InSampler` and `SceneSampler` read the frame immediately before that pass, including earlier effects. The output blends over that frame using its alpha.
+
+Pass GLSL, a file path, or a shader stage table such as `{ fragment = glsl }`. Compute passes are full-screen only. You can also put the source and options in one table, for example `context.renderShader({ source = glsl, under = true })`.
+
+* `condition` is a function returning a boolean. It can also replace the options table.
+* `textures` maps up to eight custom sampler names to image paths.
+* `params` and `color` take four numbers as arrays or named fields (`x,y,z,w` and `r,g,b,a`). Defaults are all zeros and all ones respectively.
+* For rectangles, `margin` expands the scissor area by 32 GUI units by default. Set it to zero for a tight clip. `radius` defaults to zero. The fragment shader implements rounding using the supplied radius.
+
+The `Shader2D` block contains four vec4 values in order. The first holds the bottom-left position and size in framebuffer pixels. The last holds the radius in pixels in its first component.
+
+```lua
+local panel = [[
+#version 330
+layout(std140) uniform Shader2D {
+    vec4 rect;
+    vec4 params;
+    vec4 color;
+    vec4 shape;
+};
+out vec4 fragColor;
+void main() {
+    vec2 halfSize = rect.zw * 0.5;
+    float r = min(shape.x, min(halfSize.x, halfSize.y));
+    vec2 q = abs(gl_FragCoord.xy - rect.xy - halfSize) - halfSize + r;
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    fragColor = vec4(color.rgb, color.a * (1.0 - smoothstep(-1.0, 0.0, d)));
+}
+]]
+
+register2DRenderer(function(context)
+    context.renderShader(panel, 12, 12, 120, 32, {
+        radius = 8, margin = 0, color = {0.15, 0.4, 0.9, 0.8}
+    })
+end)
+```
+
 ## `getWindowScale()`
 
 Return minecraft window scale.
