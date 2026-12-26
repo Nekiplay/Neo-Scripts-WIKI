@@ -235,3 +235,54 @@ Server-provided client scripts can require gcd/gdc, json, http, tcp, and udp. HT
 ## Limitations
 
 Client Lua execution has no time or memory limit. A status response reports the client's result and is not proof of honest behavior. Do not use it to grant permissions or determine whether a player is cheating.
+
+## Common block scripts
+
+Send this entry in the same scripts array as the items. Include `logo.png` in
+the files array. Wait for `accepted` before giving the blocks to that player.
+
+~~~lua
+local entry = {
+    file = "common/blocks.lua", common = true,
+    lines = [[
+        local content = require("content")
+        assert(content.registerBlock("minigame:logo", {
+            slot = 7, name = "Logo Block", texture = "logo.png",
+            hardness = 1.5, resistance = 6, sound = "stone"
+        }))
+        assert(content.registerBlock("minigame:ice", content.blockSettings({
+            slot = 8, model = "minecraft:block/diamond_block", friction = 0.98
+        })))
+    ]]
+}
+~~~
+
+`registerBlock` returns the ID and creates the matching placeable item.
+A batch accepts up to 256 combined declarations. Each block needs a unique
+**permanent slot** from 0 to 255. Both loaders reserve separate Minecraft blocks
+and block items at startup. F3 and chunk palettes use `neoscripts:runtime_block_7`
+for slot 7. Never reuse a slot in an existing world. Resend the same declarations
+on every join, including after server restarts. Before they load, saved blocks
+use a stone fallback and cannot be mined normally. Both peers need the updated mod.
+
+| Setting | Meaning |
+|---|---|
+| `name`, `maxStackSize` | Item display name and stack limit (1..64) |
+| `texture` or `model` | Bundled square PNG/JPEG on all cube faces or an existing vanilla block model (default `minecraft:block/stone`) |
+| `hardness`, `instabreak` | Mining hardness (default 1.5, -1 prevents normal mining). Instant break overrides it with 0 |
+| `resistance`, `friction` | Blast resistance (default 1.5) and friction (0..1, default 0.6) |
+| `speedFactor`, `jumpFactor` | Movement and jump multipliers (0..4, default 1) |
+| `sound` | SoundType name such as `stone`, `glass`, `wood` |
+| `collision` or `noCollision` | Solid by default. Choose one flag |
+| `shape` | One outline and collision box `{x1,y1,z1,x2,y2,z2}` in 0..16, independent of the model |
+
+Other startup settings are rejected. The common environment accepts plain tables,
+`content.createSettings` and `content.blockSettings`. Keep interaction callbacks in
+the server script. Use `registerUseBlockCallback` or `registerBreakBlockBeforeCallback`
+and check `event.blockstate.identifier`. Each slot has a distinct numeric
+`blockstate.id`. Resolve the state with `require("blocks").getFromIdentifier("minigame:logo")`.
+
+Operators can use `/give @s minigame:logo 4`, `/setblock ~ ~ ~2 minigame:logo`
+and `/fill ~1 ~ ~2 ~3 ~ ~2 minigame:ice`. Use plain IDs as the block to place.
+The mod repository contains `examples/server/common_blocks.lua` and
+`examples/server/common_two_items.lua` with assets in `examples/server/server-modules/`.

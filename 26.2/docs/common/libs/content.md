@@ -7,6 +7,8 @@ icon: cube
 
 Dynamic content registration library. Available via `require("content")` on both client and server. Lets you create items and blocks from Lua like a Fabric mod, without JSON/datapacks.
 
+For [blocks added during play](../../server/client-scripts.md#common-block-scripts), use `content.registerBlock(id, settings)` with a permanent `slot` in a `common = true` entry. This supplies a block item automatically. The startup settings below apply only to local scripts.
+
 For custom items added during play, send a [common item script](../../server/client-scripts.md#common-item-scripts-without-a-restart) with `common = true`. It supports `/give` with a custom ID, name, stack size and model on a vanilla base. Native item and block registration below still runs at startup.
 
 ::: warning Requires autostart
