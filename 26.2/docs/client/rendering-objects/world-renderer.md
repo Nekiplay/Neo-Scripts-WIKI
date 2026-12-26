@@ -298,6 +298,40 @@ Applies a fragment shader or image texture from `registerWorldRenderer`. Each ca
 
 The second argument is either GLSL source beginning with `#version 330`, or a path to a shader or image file. File paths are resolved relative to the game directory. Shader source is cached. When a file changes, its modification time triggers a reload. A screen shader uses `InSampler`. The `world` target also provides `DepthSampler` with Minecraft's reverse depth. GLSL compilation errors, the failing target, shader source and exception are written to the game console and `latest.log`; an unchanged broken shader is logged once.
 
+### Short names and GLSL stages
+
+| Target | Aliases |
+|---|---|
+| `block_outline` | `block`, `blocks`, `bo` |
+| `mob_outline` | `mob`, `mo` |
+| `outline` | `item`, `item_outline`, `drop`, `io` |
+| `hand_outline` | `hand`, `arm`, `ho` |
+| `held_outline` | `held_item`, `held_o` |
+| `hand_item_outline` | `hand_item`, `combined` |
+| `world` | `screen`, `post` |
+| `players`, `player_armor`, `horse_armor`, `third_person_held` | `player`, `armor`, `horse`, `third_held`, respectively |
+
+For screen and mask targets, pass a table of GLSL strings or file paths as the second argument.
+Image targets accept image paths. The graphics pass uses a screen triangle with three vertices
+identified by `gl_VertexID`. The original model geometry is unavailable in this pass.
+
+```lua
+ctx.renderShader("block", {vert = "shaders/ore.vsh", frag = "shaders/ore.fsh"},
+    {blocks = {"minecraft:diamond_ore"}, radius = 64})
+```
+
+Graphics requires `fragment` (`frag`, `fs`, `fsh`, `pixel`). Optional stages include
+`vertex` (`vert`, `vs`, `vsh`), `geometry` (`geom`, `gs`, `gsh`) and the pair
+`tess_control` (`tesc`, `tcs`) and `tess_evaluation` (`tese`, `tes`).
+Use matching vertex output and fragment input names and explicit varying locations.
+Intermediate stages use only varyings and built-ins. Patches contain three vertices.
+Tessellation requires OpenGL 4.0 or a Vulkan device supporting tessellation.
+Vulkan geometry requires the geometry shader feature.
+
+Use `compute` (`comp`, `cs`, `csh`) alone for a compute pass on OpenGL 4.3 or Vulkan.
+Use 8×8×1 workgroups, a color sampler at binding 0 and a write-only rgba8 image at binding 1.
+Guard against out-of-range invocations and write every output pixel.
+
 ### Screen shader targets
 
 | Target | What the selection callback receives |
@@ -334,10 +368,13 @@ another selected block has no pixels in the mask. Run one block shader at a time
 
 ### Image targets
 
-For `hands`, `players`, `mobs`, `items`, `held`, `third_person_held`, `ground`, `map` and `sky`, the second argument is an image file path. PNG, JPEG, GIF and other formats supported by Java ImageIO are accepted. Animated GIFs are played in a loop. The per-file decoded frame budget is capped at 67,108,864 total pixels.
+For image targets, the second argument is an image file path. PNG, JPEG, GIF and other formats supported by Java ImageIO are accepted. Animated GIFs are played in a loop. The per-file decoded frame budget is capped at 67,108,864 total pixels.
 
 - `hands` replaces first-person arm and sleeve skin textures.
 - `players` and `mobs` replace the base skin texture for living models.
+- `player_armor` replaces equipped player armor, including leggings.
+- `horse_armor` replaces horse body armor independently of the saddle.
+- `saddle` replaces saddles on horses and other mounts.
 - Passing a living entity applies its individual model texture and takes priority over a group target.
 - `items` replaces ordinary item model textures outside the GUI. `held` applies to first-person held models, including shields and special head models. `third_person_held` applies to those models in third-person contexts and is an independent target. `ground` applies to dropped models.
 - `map` replaces the paper plane of a held map. Map pixels and decorations remain visible above the replacement image.
@@ -386,6 +423,11 @@ local function healthColor(mob)
     return 0x38EB65, 0.45
 end
 ```
+
+Use `ctx.renderShader("player_armor", path, "auto", condition)` to filter equipment.
+The optional fourth argument receives a copied `LuaItemStack` and its wearer as a `LuaEntity`.
+Return true to replace the base texture for that piece. Trims and enchantment glint keep their own passes.
+See [equipment_shaders.lua](../examples/render-shaders/equipment_shaders.lua) for all three targets.
 
 The [third_person_held.lua](../examples/render-shaders/third_person_held.lua) and [held_map.lua](../examples/render-shaders/held_map.lua) examples show the separate third-person texture and held-map texture.
 

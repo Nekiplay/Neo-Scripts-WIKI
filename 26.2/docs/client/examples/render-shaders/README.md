@@ -5,9 +5,14 @@ icon: code
 
 # World shader examples
 
+- [block_stages.lua](block_stages.lua) demonstrates vertex, fragment, geometry and tessellation stages on an ore mask.
+- [screen_compute.lua](screen_compute.lua) applies a two-tone compute effect to the world.
+
 These files work with `ctx.renderShader` inside `registerWorldRenderer`. See [World renderer](../../rendering-objects/world-renderer.md#rendershadertarget-source-option-condition) for targets and arguments.
 
 - [diamond_in_hand.lua](diamond_in_hand.lua) outlines a first-person diamond item in cyan.
+- [diamond_3d.lua](diamond_3d.lua) builds a textured 3D diamond in both hands and on the ground, preserving the inventory icon.
+- [diamond_ore_3d.lua](diamond_ore_3d.lua) raises turquoise crystals on all six faces of both diamond ore variants. Adjust `heightScale` to change the relief.
 - [diamond_outline.lua](diamond_outline.lua) outlines a dropped diamond item.
 - [diamond_ore_outline.lua](diamond_ore_outline.lua) outlines both diamond ore variants through walls without internal seams.
 - [diamond_ore_separate.lua](diamond_ore_separate.lua) outlines individual ore blocks including shared edges.
@@ -20,4 +25,19 @@ These files work with `ctx.renderShader` inside `registerWorldRenderer`. See [Wo
 - [third_person_held.lua](third_person_held.lua) assigns a separate image to third-person held models, shields and held heads.
 - [held_map.lua](held_map.lua) changes the map paper texture while preserving map contents.
 - [world_shaders.lua](world_shaders.lua) assigns local image files to render targets.
+- [equipment_shaders.lua](equipment_shaders.lua) assigns independent images to player armor, horse armor and saddles.
+
+## Textured relief models
+
+Call `require("textures").relief(kind, id, callback)` once when a script starts.
+Use `"item"` for simple sprite items and `"block"` for cubes with a matching texture on every face.
+The callback receives `(x, y, r, g, b, a)` for each nontransparent cell of a 16×16 grid.
+Coordinates start at the top left and color channels range from 0 to 255.
+Return a height from 0 to 8 in sixteenths of a block. For items this sets half the thickness.
+Return zero, false or nil to skip the cell.
+
+The client reloads resources when the model is installed or removed. Block changes apply
+to every use of that model, including block items. Collision shapes stay unchanged.
+For HD or animated textures, heights use cell centers from the first frame.
+Restart the script after changing resource packs to sample the new texture.
 
