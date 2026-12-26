@@ -389,7 +389,7 @@ Guard against out-of-range invocations and write every output pixel.
 | --- | --- |
 | `world` | Full world color and depth. Runs before first-person hands and the HUD. |
 | `outline` | A `LuaItemStack` for each dropped item render state in the frame. |
-| `block_outline` | One through-wall mask for placed blocks. The optional condition receives `LuaBlockState, LuaBlockPos`. |
+| `block_outline` | One mask for placed blocks, visible through walls by default. The optional condition receives `LuaBlockState, LuaBlockPos`. |
 | `mob_outline` | A `LuaEntity` for each visible mob in the frame. Players and armor stands are skipped. |
 | `held_outline` | First-person hand slots. The callback receives `LuaItemStack, "main"|"off"`. |
 | `hand_outline` | Redraws the visible first-person arm and sleeve into an alpha mask. |
@@ -400,6 +400,46 @@ For `outline`, `mob_outline` and `held_outline`, the third argument is a Lua sel
 The optional fourth argument is an additional condition. It returns `true` to apply the shader. For an entity target, it receives the `LuaEntity`. For `players` and `mobs`, it is evaluated separately for each visible entity. For outline targets, it receives the same `LuaItemStack` or `LuaEntity` as the selection function; `held_outline` also passes the hand name (`"main"` or `"off"`).
 
 The selection function for `mob_outline` can read `mob.health` and `mob.max_health`. If multiple scripts request the same outline target during a frame, the last submitted mask color for an entity and the last submitted GLSL program are used. Outline targets currently include dropped item entities and living mobs.
+
+### Outline depth
+
+Set `depth = "visible"` to hide the parts of a mask behind opaque terrain while
+keeping them visible through translucent glass. The test runs before GLSL
+samples the mask, so existing outline shaders work unchanged. The depth buffer
+includes opaque and cutout terrain. Transparent holes in cutout textures pass
+the test, but opaque glass borders can still hide pixels. Other translucent
+terrain also lets the outline through.
+
+~~~lua
+local mode = "visible"
+local function depth() return mode end
+registerWorldRenderer(function(ctx)
+    assert(ctx.renderShader("mob_outline", {
+        source = fragment, depth = depth, select = function(mob) return 0xFF9955 end
+    }))
+    assert(ctx.renderShader("outline", {
+        source = fragment, depth = depth, select = function(stack) return 0x55DDFF end
+    }))
+end)
+~~~
+
+Use a constant or a no-argument Lua function evaluated once per request.
+The function returns the mode for the current frame. The mask for mobs and
+dropped items uses the last request that selected at least one entity.
+Blocks have their own mode, also accepted in the positional block selection table.
+Other shader targets reject this option.
+
+| Lua value | Mask fragment passes when |
+|---|---|
+| omitted, `false`, `"always"` | Always, including behind walls |
+| `true`, `"visible"`, `"gequal"` | At or in front of opaque terrain |
+| `"greater"` | In front of terrain |
+| `"equal"`, `"notequal"` | Depth matches or differs, respectively |
+| `"less"`, `"lequal"` | Behind terrain, or behind and including equal depth, respectively |
+| `"never"` | Never |
+
+Minecraft uses reverse Z, so closer fragments have larger depth values.
+[Complete example with GLSL, mobs, drops and blocks](../examples/render-shaders/outline_depth.lua)
 
 ### Placed blocks
 

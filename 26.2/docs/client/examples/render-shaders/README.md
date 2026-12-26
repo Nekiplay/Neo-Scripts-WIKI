@@ -11,6 +11,8 @@ icon: code
 These files work with `ctx.renderShader` inside `registerWorldRenderer`. See [World renderer](../../rendering-objects/world-renderer.md#rendershadertarget-source-option-condition) for targets and arguments.
 
 - [diamond_in_hand.lua](diamond_in_hand.lua) outlines a first-person diamond item in cyan.
+- [outline_depth.lua](outline_depth.lua) tests mob, dropped item and ore outlines against opaque terrain.
+- [skin_relief.lua](skin_relief.lua) extrudes the outer player skin layer using neighbor alpha and brightness.
 - [diamond_3d.lua](diamond_3d.lua) builds a textured 3D diamond in both hands and on the ground, preserving the inventory icon.
 - [diamond_ore_3d.lua](diamond_ore_3d.lua) raises turquoise crystals on all six faces of both diamond ore variants. Adjust `heightScale` to change the relief.
 - [diamond_outline.lua](diamond_outline.lua) outlines a dropped diamond item.
