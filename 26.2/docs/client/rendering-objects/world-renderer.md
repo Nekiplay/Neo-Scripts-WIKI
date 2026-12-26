@@ -292,11 +292,11 @@ end)
 ```
 
 <figure><img src="../../.gitbook/assets/изображение (11).png" alt=""><figcaption></figcaption></figure>
-## `renderShader(target, source, option)`
+## `renderShader(target, source, option, condition)`
 
 Applies a fragment shader or image texture from `registerWorldRenderer`. Each call requests an effect for the current rendered frame, so call it from the registered callback every frame. For each target, the last call in the frame wins. The method returns `true` when accepted, or `false, message` when loading fails.
 
-The second argument is either GLSL source beginning with `#version 330`, or a path to a shader or image file. File paths are resolved relative to the game directory. Shader source is cached. When a file changes, its modification time triggers a reload. A screen shader uses `InSampler`. The `world` target also provides `DepthSampler` with Minecraft's reverse depth.
+The second argument is either GLSL source beginning with `#version 330`, or a path to a shader or image file. File paths are resolved relative to the game directory. Shader source is cached. When a file changes, its modification time triggers a reload. A screen shader uses `InSampler`. The `world` target also provides `DepthSampler` with Minecraft's reverse depth. GLSL compilation errors, the failing target, shader source and exception are written to the game console and `latest.log`; an unchanged broken shader is logged once.
 
 ### Screen shader targets
 
@@ -304,23 +304,43 @@ The second argument is either GLSL source beginning with `#version 330`, or a pa
 | --- | --- |
 | `world` | Full world color and depth. Runs before first-person hands and the HUD. |
 | `outline` | A `LuaItemStack` for each dropped item render state in the frame. |
+| `block_outline` | One through-wall mask for placed blocks. The optional condition receives `LuaBlockState, LuaBlockPos`. |
 | `mob_outline` | A `LuaEntity` for each visible mob in the frame. Players and armor stands are skipped. |
 | `held_outline` | First-person hand slots. The callback receives `LuaItemStack, "main"|"off"`. |
 | `hand_outline` | Redraws the visible first-person arm and sleeve into an alpha mask. |
 | `hand_item_outline` | Combines captured arms and standard first-person item models into one alpha mask. |
 
-For `outline`, `mob_outline` and `held_outline`, the third argument is a Lua selection function. Return `nil` or `false` to skip, `true` for white, or an integer `0xRRGGBB` to put a marker color into the silhouette. The GLSL program decides how to draw the edge.
+For `outline`, `mob_outline` and `held_outline`, the third argument is a Lua selection function. Return `nil` or `false` to skip, `true` for white, or an integer `0xRRGGBB` to put a marker color into the silhouette. The selection function can return a second value, a thickness from `0.0` to `1.0`. It is stored in the mask alpha channel so GLSL can vary the outline width for each object. With one return value, alpha remains fully enabled as before.
+
+The optional fourth argument is an additional condition. It returns `true` to apply the shader. For an entity target, it receives the `LuaEntity`. For `players` and `mobs`, it is evaluated separately for each visible entity. For outline targets, it receives the same `LuaItemStack` or `LuaEntity` as the selection function; `held_outline` also passes the hand name (`"main"` or `"off"`).
 
 The selection function for `mob_outline` can read `mob.health` and `mob.max_health`. If multiple scripts request the same outline target during a frame, the last submitted mask color for an entity and the last submitted GLSL program are used. Outline targets currently include dropped item entities and living mobs.
 
+### Placed blocks
+
+Use `ctx.renderShader("block_outline", fragment, {blocks = {"minecraft:diamond_ore", "minecraft:deepslate_diamond_ore"}, radius = 24})`.
+The radius is a positive integer measured from the camera block and defaults to 16. The search
+uses loaded chunks within the effective render distance plus three chunks and skips sections outside the view.
+The optional fourth argument `condition(state, pos)` receives a LuaBlockState and LuaBlockPos
+for every listed block within the radius. Return `true` to include it or `false` / `nil` to skip it.
+Set `filterByHeight = true` in the ore example to filter by `state.identifier` and `pos.y`.
+Only loaded client blocks contribute their selection shapes. InSampler alpha is 1 inside the union
+and 0 outside. Shapes that overlap on screen merge even at different depths.
+See [diamond_ore_outline.lua](../examples/render-shaders/diamond_ore_outline.lua) for the full shader.
+
+Set `separate = true` to assign a distinct RGB label to each block for the current frame.
+Compare adjacent RGB values in GLSL to detect shared edges. A fully occluded block behind
+another selected block has no pixels in the mask. Run one block shader at a time.
+
 ### Image targets
 
-For `hands`, `players`, `mobs`, `items`, `held`, `ground` and `sky`, the second argument is an image file path. PNG, JPEG, GIF and other formats supported by Java ImageIO are accepted. Animated GIFs are played in a loop. The per-file decoded frame budget is capped at 67,108,864 total pixels.
+For `hands`, `players`, `mobs`, `items`, `held`, `third_person_held`, `ground`, `map` and `sky`, the second argument is an image file path. PNG, JPEG, GIF and other formats supported by Java ImageIO are accepted. Animated GIFs are played in a loop. The per-file decoded frame budget is capped at 67,108,864 total pixels.
 
 - `hands` replaces first-person arm and sleeve skin textures.
 - `players` and `mobs` replace the base skin texture for living models.
 - Passing a living entity applies its individual model texture and takes priority over a group target.
-- `items` replaces ordinary item model textures outside the GUI. `held` and `ground` take priority for the matching display context.
+- `items` replaces ordinary item model textures outside the GUI. `held` applies to first-person held models, including shields and special head models. `third_person_held` applies to those models in third-person contexts and is an independent target. `ground` applies to dropped models.
+- `map` replaces the paper plane of a held map. Map pixels and decorations remain visible above the replacement image.
 - `sky` draws a skybox. Its optional third argument accepts `"auto"`, `"repeat"` or `"cross"`. A cross image uses a 4 by 3 horizontal cube net.
 
 ### Examples
@@ -357,19 +377,17 @@ registerWorldRenderer(function(ctx)
 end)
 ```
 
-This mob example uses red below 5 HP, yellow at or below half health, and green above half:
+The [mob_health_outline.lua](../examples/render-shaders/mob_health_outline.lua) example uses red below 5 HP, yellow at or below half health, and green above half. Its selector returns color and thickness; the GLSL reads thickness from the mask alpha channel:
 
 ```lua
 local function healthColor(mob)
-    if mob.health < 5 then return 0xFF3030 end
-    if mob.health <= mob.max_health * 0.5 then return 0xFFD52A end
-    return 0x38EB65
+    if mob.health < 5 then return 0xFF3030, 1.0 end
+    if mob.health <= mob.max_health * 0.5 then return 0xFFD52A, 0.75 end
+    return 0x38EB65, 0.45
 end
-registerWorldRenderer(function(ctx)
-    local ok, err = ctx.renderShader("mob_outline", fragment, healthColor)
-    if not ok then error(err) end
-end)
 ```
+
+The [third_person_held.lua](../examples/render-shaders/third_person_held.lua) and [held_map.lua](../examples/render-shaders/held_map.lua) examples show the separate third-person texture and held-map texture.
 
 The example files include the fragment shader source for the mob outline, a fog effect that reads depth, a red hand outline, a cyan diamond outline and a combined hand/item outline without an interior seam.
 
