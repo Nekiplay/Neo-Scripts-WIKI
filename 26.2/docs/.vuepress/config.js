@@ -155,6 +155,7 @@ export default defineUserConfig({
           { text: "🔔 Events", link: "/client/general/events.html" },
           { text: "🪟 Window", link: "/client/general/window.html" },
           { text: "🎥 Camera", link: "/client/libs/camera.html" },
+          { text: "🖼️ Textures", link: "/client/libs/textures.html" },
           {
             text: "🧱 Baritone API", link: "/client/libs/baritone/",
             collapsible: true,
