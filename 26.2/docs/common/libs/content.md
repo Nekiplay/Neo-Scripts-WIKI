@@ -7,6 +7,8 @@ icon: cube
 
 Dynamic content registration library. Available via `require("content")` on both client and server. Lets you create items and blocks from Lua like a Fabric mod, without JSON/datapacks.
 
+For custom items added during play, send a [common item script](../../server/client-scripts.md#common-item-scripts-without-a-restart) with `common = true`. It supports `/give` with a custom ID, name, stack size and model on a vanilla base. Native item and block registration below still runs at startup.
+
 ::: warning Requires autostart
 Run registration code from `neoscripts/autostart/*.lua` in the game directory. Fabric runs these scripts during initialization and NeoForge runs them during the block registry event. Restart the game after editing a registration script.
 
@@ -613,6 +615,8 @@ Readback:
 content.getWorldGeneration("tutorial:ruby_ore") -- -> {size=9,count=10,minY=-64,maxY=64,height="trapezoid",biomes="overworld", ...}
 ```
 
+For custom items added during play, send a [common item script](../../server/client-scripts.md#common-item-scripts-without-a-restart) with `common = true`. It supports `/give` with a custom ID, name, stack size and model on a vanilla base. Native item and block registration below still runs at startup.
+
 ::: warning Requires autostart + new chunks
 Ore JSON and `BiomeModifications` must be registered in `neoscripts/autostart/*.lua` before world creation. After adding, create a new world or explore new chunks; `/reload` does not retro-generate already generated chunks.
 :::
@@ -754,6 +758,8 @@ content.removeRecipe("mymod:tin_block") -- delete
 ```
 
 Generated: `data/mymod/recipe/tin_block.json` = `{"type":"minecraft:crafting_shaped","pattern":["###","###","###"],"key":{"#":{"tag":"c:tin_ingots"}},"result":{"id":"mymod:tin_block","count":1}}` (and duplicate in `data/mymod/recipes/`).
+
+For custom items added during play, send a [common item script](../../server/client-scripts.md#common-item-scripts-without-a-restart) with `common = true`. It supports `/give` with a custom ID, name, stack size and model on a vanilla base. Native item and block registration below still runs at startup.
 
 ::: warning Requires autostart
 Call in `neoscripts/autostart/*.lua` before data pack load. After adding, `/reload` on integrated server or new world.

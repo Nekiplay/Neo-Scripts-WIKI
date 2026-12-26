@@ -123,6 +123,83 @@ Paths must be unique ignoring case. Absolute paths, parent segments and reserved
 device names are rejected.
 
 
+## Common item scripts without a restart
+
+Mark a batch entry with `common = true`. The server evaluates these entries when
+queueing the request. After approval, the client evaluates the same Lua files
+before starting the ordinary client entries. File paths and relative `require`
+follow the same rules as other batch scripts.
+
+~~~lua
+-- Server script. Clients need a version with common item support.
+local server = require("server")
+local pending = {}
+
+local scripts = {
+    {
+        file = "common/items.lua",
+        common = true,
+        lines = [[
+            local content = require("content")
+            local settings = content.createSettings({
+                name = "Minigame Token",
+                maxStackSize = 16,
+                model = "minecraft:emerald"
+            })
+            assert(content.registerItem("minigame:token", settings))
+        ]]
+    }
+}
+
+onPlayerJoin(function(event)
+    local id = server.requestClientScripts(event.player, "minigame", scripts)
+    if id then pending[id] = true end
+end)
+
+onClientScriptStatus(function(event)
+    if not pending[event.id] then return end
+    pending[event.id] = nil
+    if event.status == "accepted" then
+        event.player.giveItem("minigame:token", 2)
+        -- Operators can also use /give @s minigame:token 2
+    end
+end)
+~~~
+
+Use `/give @s minigame:token 2` as an operator after the request is queued.
+The server console can use `give PlayerName minigame:token 2`. Vanilla selector,
+permission and count checks still apply. The item argument accepts the plain
+custom ID without a component suffix. Lua can also use
+`require("items").getFromIdentifier("minigame:token")` and `stack.identifier`.
+
+The common environment offers `require("content")`, modules in this request,
+basic assertions and iteration. It supports `content.createSettings(table)`
+and `content.registerItem(id, settings)` with these fields.
+
+| Field | Meaning |
+|---|---|
+| `name` | Display name, defaults to the custom ID |
+| `base` | Vanilla item whose gameplay behavior is used, defaults to `minecraft:paper` |
+| `maxStackSize` | Integer from 1 to the base item's stack limit |
+| `model` | Item model ID, defaults to the base ID |
+| `texture` | PNG or JPEG filename in the files array, mutually exclusive with model |
+
+For a custom sprite, replace `model = "minecraft:emerald"` with
+`texture = "token.png"` and pass `{"token.png"}` as the fourth argument.
+The client reloads resources in the same game session. Use a square sprite.
+The client checks the item models after loading resources. A missing model
+causes an `error` response. Wait for `accepted` before giving the player the item.
+
+A batch can declare up to 256 items. Use unique IDs such as `minigame:token`.
+These stacks store the Lua ID in custom data alongside vanilla item components.
+Their numeric registry ID and gameplay behavior belong to the base item.
+Vanilla recipes and predicates may therefore match the base item. This is
+separate from startup registration of native items, blocks and recipes.
+Client definitions and models expire on disconnect. The server removes the
+definitions when the owning script unloads. Send the package to each joining
+client so saved stacks display their custom models again.
+
+
 ## Client Lua API
 
 Scripts sent by the server can use client events, including input, chat, game, 2D rendering, and ImGui events. They can require player, world, imgui, gcd (gdc alias), json, http, tcp, and udp.
