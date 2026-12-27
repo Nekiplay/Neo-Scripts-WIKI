@@ -463,16 +463,19 @@ uses loaded chunks within the effective render distance plus three chunks and sk
 The optional fourth argument `condition(state, pos)` receives a LuaBlockState and LuaBlockPos
 for every listed block within the radius. Return `true` to include it or `false` / `nil` to skip it.
 Set `filterByHeight = true` in the ore example to filter by `state.identifier` and `pos.y`.
-By default, `model = true` follows the loaded block model, including resource pack geometry
-and texture cutouts. Blocks without baked quads fall back to a full cube. Effects and
-geometry drawn separately by a block entity renderer are excluded.
-Set `model = false` for a 1×1×1 cube at each block position. Both call styles accept this option.
+Both call styles accept `model` to choose the outline geometry.
+
+- `"resource"` (default, also `true`) uses the active model and texture cutouts. On Fabric this includes position-dependent replacements such as Catharsis. If no replacement applies, the baked block model is used.
+- `"vanilla"` draws the original dragon egg even with a replacement pack. Other blocks use base baked parts, which may still include ordinary resource pack changes.
+- `"cube"` (also `false`) always draws a 1×1×1 cube.
+
+Blocks without model quads fall back to a cube. Separate block entity renderers are excluded.
 
 ```lua
 ctx.renderShader("block_outline", {
     source = fragment,
     blocks = { "minecraft:dragon_egg" },
-    model = false
+    model = "resource"
 })
 ```
 
