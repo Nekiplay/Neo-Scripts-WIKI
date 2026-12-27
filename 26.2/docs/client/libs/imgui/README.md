@@ -9,13 +9,11 @@ Dear ImGui integration for Lua scripts. Provides immediate-mode GUI windows with
 
 ## Usage
 
+Load the module before registering the render callback so the script can initialize its ImGui context.
+
 ```lua
 local imgui = require("imgui")
-```
 
-Call ImGui functions inside a `registerImGuiRenderEvent` callback:
-
-```lua
 registerImGuiRenderEvent(function()
     if imgui.begin("My Window") then
         imgui.text("Hello!")

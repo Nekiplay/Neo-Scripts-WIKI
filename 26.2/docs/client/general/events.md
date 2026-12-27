@@ -245,6 +245,8 @@ end)
 
 ### `registerCharTypedEvent(callback)`
 
+On Minecraft 26.3, the mod enables SDL text input while a listener is registered. Check whether your field has focus before accepting text, and unregister the listener when you no longer need it.
+
 The callback receives one Unicode code point as a Lua string when Minecraft receives typed text. This includes Russian letters such as `ё` and `Ё`, punctuation and characters committed by an input method when the game receives them. A single key press can produce zero or several characters.
 
 Return `false` to consume the character. Handle shortcuts and editing keys such as Backspace separately with `registerKeyEvent`. See [the input box](../examples/input-box.lua).
@@ -265,6 +267,8 @@ Pass the same function used for registration. Registration and removal return a 
 ### `registerKeyEvent(function(key, action))`
 
 Registers a keyboard and mouse event.
+
+Minecraft 26.2 and 26.3 use the same Lua button numbers. Left is `0`, right is `1` and middle is `2`. These numbers also apply to `registerMouseButtonEvent` and GUI button `onClick` callbacks. Keyboard events use GLFW codes, including Enter (`257`), keypad Enter (`335`), Backspace (`259`) and Escape (`256`).
 
 **Parameters:**
 * `function` (function (key, action)).

@@ -162,7 +162,20 @@ Additional writable properties:
 * **display\_name** (`nil`) - setting to `nil` removes the custom name
 * **count** (_number_) - clamped between `1` and `max_count`
 * **lore** / **lores** (_table_) - empty table removes the lore
-* **profile** (_table_) - sets the player head profile (skin texture without signature):
+* **profile** (_string or table_) sets the skin of a player head on Fabric and NeoForge for Minecraft 26.2 and 26.3. Reading the field returns a profile table or `nil`.
+
+Set the profile once before drawing. Minecraft loads the skin asynchronously, so a default skin may appear on the first frames.
+
+```lua
+item.profile = "Notch"
+-- Equivalent assignment
+item.profile = { name = "Notch" }
+
+-- Inside the 2D render callback
+renderer.renderItemStack(10, 10, item, 2)
+```
+
+A four-integer `id` without a name also requests a skin lookup. Explicit `textures` properties take priority. Preserve the original `signature` when copying signed textures. Minecraft 26.3 may display a default skin for unsigned data.
 
 ```lua
 item.profile = {
