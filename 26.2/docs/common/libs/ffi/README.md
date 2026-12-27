@@ -247,7 +247,14 @@ end)
 -- mylib.register_event_handler(cb)
 ```
 
-Supported callback arities: 0–4 arguments. Return types and argument types are matched to C primitives by the JNA callback system.
+Declare every parameter in the prototype, in the order expected by C. Use `int(void)` or `int()` for zero parameters. The argument count is limited by the JVM and native ABI. A Lua handler may use `function(...)` to receive all declared values.
+
+* Declare struct types with `ffi.cdef` first. A struct passed by value becomes independent cdata that Lua can keep. A pointer arrives as cdata or `nil` for NULL. Use `ffi.cast("Point", ptr)` to access a pointed-to struct while it is valid.
+* The first Lua result becomes the C return value. Return matching cdata for a struct, a number or boolean for a scalar, and a live pointer or `nil` for a pointer. A `void` callback ignores results.
+* Keep the callback cdata reachable until the library has stopped calling it. Unregister persistent callbacks before unloading the script. Keep the owner of any returned pointer alive for as long as C uses it.
+* A Lua error or incompatible result is logged. C receives zero, false, NULL or a zero-filled struct according to the return type.
+
+See [the callback example](examples.md#passing-and-returning-structs-in-a-callback) for a callback that returns a struct.
 
 ---
 
@@ -426,4 +433,4 @@ print(tostring(v))  -- "(1.5, 2.5)"
 
 * Pass packed structs and records containing them by pointer.
 * The declaration parser accepts a subset of C. Enum definitions, bitfields, inline nested definitions and function pointer typedefs require simpler declarations or a C wrapper.
-* Variadic arguments apply to outbound calls. `ffi.callback` uses a separate implementation.
+* C variadic prototypes (`...`) work for outbound calls only. For callbacks, use a fixed prototype or a C wrapper that collects the variable arguments.

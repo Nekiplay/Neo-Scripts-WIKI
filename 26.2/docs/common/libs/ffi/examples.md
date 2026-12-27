@@ -115,6 +115,42 @@ print(string.format("[Lua] ID: %d, HP: %.1f", player.id, player.health))
 
 ```
 
+## Passing and returning structs in a callback
+
+Export `apply_points` from the `geometry` library. The C function calls Lua with five arguments and returns the resulting point.
+
+```c
+typedef struct { float x, y; } Point;
+typedef Point (*Transform)(Point, Point, float, float, int);
+
+Point apply_points(Transform fn, Point a, Point b) {
+    return fn(a, b, 2.0f, 3.0f, 7);
+}
+```
+
+```lua
+local ffi = require("ffi")
+ffi.cdef[[
+    typedef struct { float x, y; } Point;
+    Point apply_points(ptr fn, Point a, Point b);
+]]
+local lib = ffi.load("geometry")
+local transform = ffi.callback("Point(Point, Point, float, float, int)",
+    function(a, b, sx, sy, id)
+        assert(id == 7)
+        a.x = (a.x + b.x) * sx
+        a.y = (a.y + b.y) * sy
+        return a
+    end)
+
+local a, b = ffi.new("Point"), ffi.new("Point")
+a.x, a.y = 1, 2
+b.x, b.y = 3, 4
+local result = lib.apply_points(transform, a, b)
+assert(result.x == 8 and result.y == 18)
+assert(a.x == 1 and a.y == 2)
+```
+
 ## Callbacks
 
 ```cpp
