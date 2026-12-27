@@ -243,6 +243,25 @@ registerSendCommandEvent(function(text)
 end)
 ```
 
+### `registerCharTypedEvent(callback)`
+
+The callback receives one Unicode code point as a Lua string when Minecraft receives typed text. This includes Russian letters such as `ё` and `Ё`, punctuation and characters committed by an input method when the game receives them. A single key press can produce zero or several characters.
+
+Return `false` to consume the character. Handle shortcuts and editing keys such as Backspace separately with `registerKeyEvent`. See [the input box](../examples/input-box.lua).
+
+```lua
+local function onText(text)
+    print(text)
+end
+registerCharTypedEvent(onText)
+-- Later, to stop listening:
+-- unregisterCharTypedEvent(onText)
+```
+
+### `unregisterCharTypedEvent(callback)`
+
+Pass the same function used for registration. Registration and removal return a boolean indicating success.
+
 ### `registerKeyEvent(function(key, action))`
 
 Registers a keyboard and mouse event.

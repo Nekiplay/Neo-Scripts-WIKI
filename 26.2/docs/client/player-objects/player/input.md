@@ -4,6 +4,30 @@ icon: keyboard
 
 # Input
 
+## `getKeyboardLayout()`
+
+Reads the active keyboard layout on the Minecraft client thread. Call it again after switching layouts.
+
+The first result is a language code such as `"en"` or `"ru"`. The second identifies the layout.
+
+* Windows returns an eight-digit hexadecimal keyboard layout identifier (KLID), such as `"00000409"` for US English.
+* Linux with X11 or XWayland returns the active XKB layout and optional variant, such as `"ru"` or `"us(dvorak)"`. The language is estimated from the layout code and may be `nil` for unmapped layouts.
+* On Wayland, including XWayland, a recognized Chinese input method takes precedence over the underlying keyboard layout. The results are `"zh"` and the engine ID, for example `"pinyin"`, `"libpinyin"`, `"rime"`, `"chewing"` or `"table:wubi86"`. This identifies the selected engine. Its internal ASCII mode or simplified/traditional character settings may change independently.
+* The first call starts a background check using `fcitx5-remote -n` or `ibus engine`. Install the matching tool for your input framework. Repeated calls refresh the result at most twice per second. The first call may report the underlying layout until the check finishes.
+* On native Wayland or when XKB metadata is missing, the fallback checks GLFW key labels. It estimates `"ru"` for standard Russian or `"en"` for Latin QWERTY. Several languages share those keys. The identifier is `nil`.
+
+Unavailable values are `nil`. On unsupported platforms or outside the client thread the function returns `nil`.
+
+```lua
+local player = require("player")
+local language, layoutId = player.input.getKeyboardLayout()
+if language == "zh" then
+    print("Chinese input", layoutId)
+elseif language == "ru" then
+    print("Russian input", layoutId)
+end
+```
+
 ## `attackEntity()`
 
 **Returns:**
