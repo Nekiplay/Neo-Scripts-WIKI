@@ -227,13 +227,14 @@ print(ffi.string(buf, 10))
 
 ---
 
-### `ffi.callback(prototype, function)`
+### `ffi.callback(prototype, callback, extraTypes)`
 
 Create a C-callable callback from a Lua function.
 
 **Parameters:**
 * `prototype` (string) — C function signature (e.g., `"int(int, ptr)"`).
-* `function` (function) — Lua function to wrap.
+* `callback` (function) — Lua function to wrap.
+* `extraTypes` (string array) — required for a prototype ending in `...`. Omit for fixed prototypes.
 
 **Returns:** cdata (callback pointer), passable to native functions.
 
@@ -247,7 +248,7 @@ end)
 -- mylib.register_event_handler(cb)
 ```
 
-Declare every parameter in the prototype, in the order expected by C. Use `int(void)` or `int()` for zero parameters. The argument count is limited by the JVM and native ABI. A Lua handler may use `function(...)` to receive all declared values.
+Declare parameters in the order expected by C. Use `int(void)` or `int()` for zero parameters. The argument count is limited by the JVM and native ABI. A Lua handler may use `function(...)` to receive all declared values.
 
 * Declare struct types with `ffi.cdef` first. A struct passed by value becomes independent cdata that Lua can keep. A pointer arrives as cdata or `nil` for NULL. Use `ffi.cast("Point", ptr)` to access a pointed-to struct while it is valid.
 * The first Lua result becomes the C return value. Return matching cdata for a struct, a number or boolean for a scalar, and a live pointer or `nil` for a pointer. A `void` callback ignores results.
@@ -255,6 +256,20 @@ Declare every parameter in the prototype, in the order expected by C. Use `int(v
 * A Lua error or incompatible result is logged. C receives zero, false, NULL or a zero-filled struct according to the return type.
 
 See [the callback example](examples.md#passing-and-returning-structs-in-a-callback) for a callback that returns a struct.
+
+#### Variadic C callbacks on x86-64
+
+For `...`, pass a dense list of the extra argument types when creating the callback. Use `{}` if C supplies only the named parameters. The FFI applies the C default promotions to the extra arguments. A `float` travels as a `double`, and booleans and 8-bit and 16-bit integers travel as `int`. Lua receives booleans as booleans.
+
+```lua
+local cb = ffi.callback("double(int, ...)", function(count, x, y)
+    return (x + y) / count
+end, {"float", "double"})
+```
+
+Every call to this pointer must match the same list. C does not transmit a type list or an argument count with `...`. An incorrect declaration can crash the process. If the count or types change between calls, use a C wrapper that reads `va_list` and passes a count and buffer to a fixed callback.
+
+See [a variadic callback with structs](examples.md#variadic-callback-with-structs) and [a C wrapper for changing argument counts](examples.md#changing-the-argument-count-between-calls).
 
 ---
 
@@ -433,4 +448,4 @@ print(tostring(v))  -- "(1.5, 2.5)"
 
 * Pass packed structs and records containing them by pointer.
 * The declaration parser accepts a subset of C. Enum definitions, bitfields, inline nested definitions and function pointer typedefs require simpler declarations or a C wrapper.
-* C variadic prototypes (`...`) work for outbound calls only. For callbacks, use a fixed prototype or a C wrapper that collects the variable arguments.
+* Variadic callbacks require x86-64 and a known sequence of extra argument types.

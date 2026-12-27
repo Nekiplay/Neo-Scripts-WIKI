@@ -151,6 +151,88 @@ assert(result.x == 8 and result.y == 18)
 assert(a.x == 1 and a.y == 2)
 ```
 
+## Variadic callback with structs
+
+On x86-64, export `scale_sum` from `geometry`. This callback always receives two points and a scale after the named parameter.
+
+```c
+typedef struct { float x, y; } Point;
+typedef Point (*Reducer)(int count, ...);
+
+Point scale_sum(Reducer fn, Point a, Point b) {
+    return fn(2, a, b, 0.5f);
+}
+```
+
+```lua
+local ffi = require("ffi")
+ffi.cdef[[
+    typedef struct { float x, y; } Point;
+    Point scale_sum(ptr fn, Point a, Point b);
+]]
+local lib = ffi.load("geometry")
+local cb = ffi.callback("Point(int count, ...)", function(count, a, b, scale)
+    assert(count == 2)
+    a.x = (a.x + b.x) * scale
+    a.y = (a.y + b.y) * scale
+    return a
+end, {"Point", "Point", "float"})
+
+local a, b = ffi.new("Point"), ffi.new("Point")
+a.x, a.y = 1, 2
+b.x, b.y = 5, 8
+local result = lib.scale_sum(cb, a, b)
+assert(result.x == 3 and result.y == 5)
+```
+
+The list describes only the arguments after `count`. C promotes the scale to `double`. Each invocation of `cb` must use this same sequence.
+
+## Changing the argument count between calls
+
+When C controls the count at runtime, collect the arguments in C using `va_list`. This example uses a fixed Lua callback that accepts a count and a temporary array of points. The caller supplies the count, and all unnamed arguments must be points.
+
+```c
+#include <stdarg.h>
+#include <stdlib.h>
+typedef struct { float x, y; } Point;
+typedef double (*Sum)(int, const Point *);
+
+static double collect(Sum fn, int n, ...) {
+    Point *points = calloc(n, sizeof(Point));
+    if (!points) return 0;
+    va_list args;
+    va_start(args, n);
+    for (int i = 0; i < n; ++i) points[i] = va_arg(args, Point);
+    va_end(args);
+    double result = fn(n, points);
+    free(points);
+    return result;
+}
+
+double run_sums(Sum fn) {
+    Point a = {1, 2}, b = {3, 4};
+    return collect(fn, 1, a) + collect(fn, 3, a, b, b);
+}
+```
+
+```lua
+local ffi = require("ffi")
+ffi.cdef[[
+    typedef struct { float x, y; } Point;
+    double run_sums(ptr fn);
+]]
+local lib = ffi.load("geometry")
+local cb = ffi.callback("double(int, const Point *)", function(n, ptr)
+    local points = ffi.cast("Point", ptr)
+    local sum = 0
+    for i = 0, n - 1 do sum = sum + points[i].x end
+    return sum
+end)
+assert(lib.run_sums(cb) == 8)
+```
+
+Only read the array inside the callback. The C wrapper frees it after each call.
+
 ## Callbacks
 
 ```cpp
