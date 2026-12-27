@@ -15,11 +15,9 @@ local ffi = require("ffi")
 
 The following types are available in the type registry:
 
-**Basic types:** `int`, `uint32_t`, `int32_t`, `long`, `int64_t`, `uint64_t`, `size_t`, `float`, `double`, `char`, `bool`, `void`, `ptr`, `uintptr_t`
+Basic types include `void`, `bool`, `char`, `short`, `int`, `long`, `long long`, unsigned integers, `float`, `double`, `size_t`, `ptr` and `uintptr_t`. Fixed-width types include `int8_t`, `uint8_t`, `int16_t`, `uint16_t`, `int32_t`, `uint32_t`, `int64_t` and `uint64_t`.
 
-**Struct types:** Defined via `ffi.cdef` string syntax with named structs
-
-> ⚠ **Important:** Pointer types like `int*`, `char*`, `Point*`, `Entity*` are **NOT** in the type registry. Only the base type `"ptr"` is available for generic pointer casting. Always use `"ptr"` for casts — not `"int*"`, `"char*"`, etc.
+Use `int64_t` for exactly eight bytes. C `long` follows the platform and occupies four bytes on Windows. Lua numbers can lose precision for large 64-bit integers.
 
 ---
 
@@ -27,12 +25,12 @@ The following types are available in the type registry:
 
 ### `ffi.cdef(def)`
 
-Define C structs, function signatures, and enums.
+Declare structs, unions, type aliases and function prototypes in dependency order.
 
 **String syntax** (recommended for structs and functions):
 
 ```lua
--- Named structs (not typedef!)
+-- A nested struct must already be declared
 ffi.cdef([[
     struct Point { int x; int y; };
     struct Entity { int id; float health; char name[32]; bool is_alive; };
@@ -45,11 +43,7 @@ ffi.cdef([[
 ]])
 ```
 
-> ⚠ **`typedef struct { ... } Name;`** does NOT work — it registers `Name` as a pointer type, not a struct. Always use **named structs**: `struct Name { ... };`
-
-> ⚠ **Enums** via cdef string are NOT supported by this FFI implementation. Use numeric constants directly.
-
-> ⚠ **Nested struct fields** like `struct Point origin;` are NOT supported in field definitions.
+Both `struct Point` and `Point` refer to the named struct. Anonymous typedefs such as `typedef struct { float x, y; } Vec2;` also work. Fields may include previously defined structs and fixed-length arrays. The layout includes native padding between fields and at the end of the struct.
 
 **Table syntax** (for structs with packed/union options):
 
@@ -78,9 +72,29 @@ Load a native shared library.
 **Returns:** library object whose methods are called by name.
 
 ```lua
+ffi.cdef("int myFunction(int value);")
 local mylib = ffi.load("mylib")
 local result = mylib.myFunction(42)
 ```
+
+### Calling C functions
+
+Declare the exact C prototype before calling a symbol on a loaded library or `ffi.C`. A mismatched native declaration can crash the game. Calls without a declaration retain the legacy behavior of passing cdata as addresses and treating results as pointers.
+
+| C declaration | Lua behavior |
+|---|---|
+| `Point p` | Pass matching cdata by value. Changes in C affect only the copy. |
+| `Point *p` | Pass cdata by address. Writes in C change the original. Use `nil` for NULL. |
+| `const char *s` | A Lua string supplies a temporary UTF-8 string for this call. |
+| `Point` return | Receive an independent cdata value. Pointer fields still reference the original targets. |
+| `Point *` return | Receive a pointer or `nil`. Use `ffi.cast("Point", ptr)` to read the fields. |
+| `void` return | Receive `nil`. |
+
+Keep the owner of any referenced memory alive while C or Lua uses its address. Use a persistent buffer if C retains a string.
+
+Fixed prototypes require the exact argument count, including zero for `(void)`. A trailing `...` allows extra arguments within JVM and native ABI limits. Extra Lua integers and booleans become C `int`, fractional numbers become `double`, and strings, `nil` and pointer cdata become pointers. Struct cdata passes by value. Use `ffi.cast("ptr", p)` to pass its address in the variadic part. Use a fixed-signature C wrapper if the inferred types differ from those expected by the function.
+
+See [the C and Lua examples](examples.md) for a call mixing multiple structs and scalar arguments.
 
 ---
 
@@ -100,14 +114,12 @@ local point = ffi.new("Point")
 point.x = 10
 point.y = 20
 
--- Array of structs (access via pointer arithmetic +, NOT via [index])
+-- Zero-based indexing also works for inline arrays and primitive buffers.
 local base = ffi.new("Point", 3)
-base.x = 1; base.y = 2             -- first element
-(base + 1).x = 3; (base + 1).y = 4  -- second element (pointer arithmetic)
-(base + 2).x = 5; (base + 2).y = 6  -- third element
+base[0].x = 1
+base[1] = point
+print(base[1].y) -- 20
 ```
-
-> ⚠ **Array indexing** `arr[0]` for reading values from primitive-type arrays (like `ffi.new("int", 10)`) returns CData objects instead of raw numbers due to a limitation in how JNA's `Memory.getPointer()` interacts with the CData getter. You can **set** values via `arr[0] = 42`, but **reading** `arr[0]` gives CData, not a number. For struct arrays, use pointer arithmetic `(base + N)` which preserves the struct type and allows field access.
 
 ---
 
@@ -126,10 +138,9 @@ Cast a pointer to a different type.
 local genericPtr = ffi.cast("ptr", myStruct)
 
 -- Cast back (also works)
-local backToStruct = ffi.cast("ptr", genericPtr)
+local backToStruct = ffi.cast("Point", genericPtr)
 ```
 
-> ⚠ Only `"ptr"` works as a cast target type. Pointer-to-struct types like `"Point*"`, `"Entity*"` are NOT in the type registry.
 
 ---
 
@@ -144,7 +155,7 @@ Get the size of a C type in bytes.
 
 ```lua
 print(ffi.sizeof("int"))     -- 4
-print(ffi.sizeof("Point"))   -- 0 (not a type)
+print(ffi.sizeof("Point"))   -- 8 after the declaration above
 print(ffi.sizeof("ptr"))     -- 8 (on 64-bit)
 ```
 
@@ -312,9 +323,10 @@ print(ffi.os)  -- e.g., "Linux"
 
 ### `ffi.C`
 
-Access to the standard C library (libc).
+Look up symbols in the current process. Available symbols depend on the platform.
 
 ```lua
+ffi.cdef("void *malloc(size_t size); void free(void *ptr);")
 local alloc = ffi.C.malloc(1024)
 -- ... use alloc ...
 ffi.C.free(alloc)
@@ -329,7 +341,7 @@ ffi.C.free(alloc)
 ```lua
 local ffi = require("ffi")
 
--- Define structs with named struct syntax (NOT typedef)
+-- Define named structs
 ffi.cdef([[
     struct Point { int x; int y; };
     struct Entity { int id; float health; char name[32]; bool is_alive; };
@@ -412,12 +424,6 @@ print(tostring(v))  -- "(1.5, 2.5)"
 
 ## Known Limitations
 
-| Feature | Status | Workaround |
-|---------|--------|------------|
-| `typedef struct { ... } Name;` | ❌ Registers `Name` as pointer type | Use `struct Name { ... };` |
-| Pointer types (`int*`, `char*`, `Point*`) | ❌ Not in type registry | Cast with `"ptr"` only |
-| Enum parsing in cdef strings | ❌ Not implemented | Use numeric constants |
-| Nested struct fields (`struct X field;`) | ❌ Not supported | Flatten into top-level fields |
-| Array read `arr[0]` on primitive arrays | ❌ Returns CData not number | Use `ffi.new` for individual values; use pointer arithmetic for structs |
-| Function typedefs | ❌ Not handled | Define function signatures directly without typedef |
-| `ffi.C` (libc) | ✅ Works | Memory functions may need manual management |
+* Pass packed structs and records containing them by pointer.
+* The declaration parser accepts a subset of C. Enum definitions, bitfields, inline nested definitions and function pointer typedefs require simpler declarations or a C wrapper.
+* Variadic arguments apply to outbound calls. `ffi.callback` uses a separate implementation.

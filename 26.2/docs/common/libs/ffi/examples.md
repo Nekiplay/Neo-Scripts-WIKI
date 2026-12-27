@@ -1,5 +1,56 @@
 # Examples
 
+## Passing and returning structs by value
+
+Export these functions from a shared library named `geometry`.
+
+```c
+#include <stdarg.h>
+
+typedef struct { float x, y; } Point;
+typedef struct { Point center; double radius; int id; } Circle;
+
+Circle circle(Point a, Point b, float dx, float dy, double radius, int id) {
+    Point center = { (a.x + b.x) / 2 + dx, (a.y + b.y) / 2 + dy };
+    Circle result = { center, radius, id };
+    return result;
+}
+
+Point sum_points(int n, ...) {
+    Point p = { 0, 0 };
+    va_list args;
+    va_start(args, n);
+    for (int i = 0; i < n; ++i) {
+        Point next = va_arg(args, Point);
+        p.x += next.x;
+        p.y += next.y;
+    }
+    va_end(args);
+    return p;
+}
+```
+
+```lua
+local ffi = require("ffi")
+ffi.cdef[[
+    typedef struct { float x, y; } Point;
+    typedef struct { Point center; double radius; int id; } Circle;
+    Circle circle(Point a, Point b, float dx, float dy, double radius, int id);
+    Point sum_points(int n, ...);
+]]
+local lib = ffi.load("geometry")
+local a, b = ffi.new("Point"), ffi.new("Point")
+a.x, a.y = 2, 4
+b.x, b.y = 6, 8
+local c = lib.circle(a, b, 1, 2, 3.5, 42)
+assert(c.center.x == 5 and c.center.y == 8)
+assert(c.radius == 3.5 and c.id == 42)
+local sum = lib.sum_points(3, a, b, c.center)
+assert(sum.x == 13 and sum.y == 20)
+```
+
+The first argument of `sum_points` tells C how many values to read. Lua cannot verify that count against the variadic arguments.
+
 ## Working with structures
 
 ```cpp
@@ -41,7 +92,10 @@ ffi.cdef([[
         int id;
         float health;
         char name[32];
-    }]])
+    };
+    void init_player(Player *p, int id, float hp, const char *name);
+    void print_player(Player *p);
+]])
 
 local my_lib = ffi.load("test.dll")
 
