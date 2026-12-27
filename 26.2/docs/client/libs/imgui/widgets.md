@@ -335,13 +335,15 @@ Color preview button.
 
 ### `createImageObject()`
 
-Create a texture object for displaying images.
+Create an empty image. Neo Scripts includes the ImGui renderer for Fabric and NeoForge on Minecraft 26.2 and 26.3. It selects OpenGL or Vulkan when the script initializes.
+
+Load the file on the render thread. Pass the current numeric handle from `tex.getId()` to `imgui.image`. On Vulkan this handle refers to a Minecraft texture view and sampler. A value of `0` means the image is unavailable. Call `tex.release()` when finished and discard old handles after release or reload.
 
 **Returns:** (ImGuiTexture object)
 
 ```lua
 local tex = imgui.createImageObject()
-tex:loadImage("config/neoscripts/scripts/images/icon.png")
+tex.loadImage("config/neoscripts/scripts/images/icon.png")
 ```
 
 ### `image(textureID, width, height, uvMinX, uvMinY, uvMaxX, uvMaxY)`
@@ -357,10 +359,10 @@ Display an image using a texture ID.
 
 ```lua
 local tex = imgui.createImageObject()
-tex:loadImage("config/hypixelcry/scripts/images/compost.png")
+tex.loadImage("config/hypixelcry/scripts/images/compost.png")
 -- In render event:
-imgui.image(tex:getId(), 32, 32)
-imgui.image(tex:getId(), 16, 16, 0, 1, 1, 0) -- flipped Y
+imgui.image(tex.getId(), 32, 32)
+imgui.image(tex.getId(), 16, 16, 0, 1, 1, 0) -- flipped Y
 ```
 
 ---
