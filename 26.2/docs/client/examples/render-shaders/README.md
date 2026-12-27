@@ -21,6 +21,7 @@ These files work with `ctx.renderShader` inside `registerWorldRenderer`. See [Wo
 - [diamond_ore_aurora.lua](diamond_ore_aurora.lua) fills ore silhouettes with animated aurora ribbons.
 - [mob_health_outline.lua](mob_health_outline.lua) colors mob outlines from Lua health checks.
 - [conditional_held_outline.lua](conditional_held_outline.lua) filters a held outline using LuaItemStack and hand conditions.
+- [hand_items_outline.lua](hand_items_outline.lua) draws a two-pass outline with adjustable width and rarity colors.
 - [hand_outline.lua](hand_outline.lua) outlines the visible first-person arm.
 - [hand_item_outline.lua](hand_item_outline.lua) outlines the combined arm and item silhouette without an inner seam.
 - [fog.lua](fog.lua) computes fog in GLSL from scene depth.

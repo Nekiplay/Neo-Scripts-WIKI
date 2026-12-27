@@ -397,6 +397,20 @@ Guard against out-of-range invocations and write every output pixel.
 
 For `outline`, `mob_outline` and `held_outline`, the third argument is a Lua selection function. Return `nil` or `false` to skip, `true` for white, or an integer `0xRRGGBB` to put a marker color into the silhouette. The selection function can return a second value, a thickness from `0.0` to `1.0`. It is stored in the mask alpha channel so GLSL can vary the outline width for each object. With one return value, alpha remains fully enabled as before.
 
+On 26.2 and 26.3, `held_outline` accepts an optional `prepass` in the request table. Both `prepass` and `source` must then be fragment shader strings or file paths.
+
+```lua
+ctx.renderShader("held_outline", {
+    prepass = horizontal,
+    source = vertical,
+    select = selectAnyItem,
+})
+```
+
+The first pass reads the selected item mask from `InSampler`. The second reads the first pass's full-resolution RGBA8 output from `InSampler` and the original mask from `SceneSampler`. Named textures apply to the second pass only. The name `SceneSampler` is reserved when using a prepass. Without a prepass, `InSampler` still holds the original mask.
+
+See [hand_items_outline.lua](../examples/render-shaders/hand_items_outline.lua) for a circular outline with a width set in Lua. Its signed horizontal offset fits in one byte, so this example supports widths above zero through 127 pixels.
+
 The optional fourth argument is an additional condition. It returns `true` to apply the shader. For an entity target, it receives the `LuaEntity`. For `players` and `mobs`, it is evaluated separately for each visible entity. For outline targets, it receives the same `LuaItemStack` or `LuaEntity` as the selection function; `held_outline` also passes the hand name (`"main"` or `"off"`).
 
 The selection function for `mob_outline` can read `mob.health` and `mob.max_health`. If multiple scripts request the same outline target during a frame, the last submitted mask color for an entity and the last submitted GLSL program are used. Outline targets currently include dropped item entities and living mobs.
