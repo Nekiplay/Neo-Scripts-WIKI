@@ -307,7 +307,7 @@ end)
 ~~~
 
 The optional `condition` receives no arguments for sky and world. Use `select` for
-outline color callbacks. Put `blocks`, `radius` and `separate` next to `source` for
+outline color callbacks. Put `blocks`, `radius`, `model` and `separate` next to `source` for
 block masks. The positional syntax below remains available for existing scripts.
 
 Applies a fragment shader or image texture from `registerWorldRenderer`. Each call requests an effect for the current rendered frame, so call it from the registered callback every frame. For each target, the last call in the frame wins. The method returns `true` when accepted, or `false, message` when loading fails.
@@ -463,7 +463,20 @@ uses loaded chunks within the effective render distance plus three chunks and sk
 The optional fourth argument `condition(state, pos)` receives a LuaBlockState and LuaBlockPos
 for every listed block within the radius. Return `true` to include it or `false` / `nil` to skip it.
 Set `filterByHeight = true` in the ore example to filter by `state.identifier` and `pos.y`.
-Only loaded client blocks contribute their selection shapes. InSampler alpha is 1 inside the union
+By default, `model = true` follows the loaded block model, including resource pack geometry
+and texture cutouts. Blocks without baked quads fall back to a full cube. Effects and
+geometry drawn separately by a block entity renderer are excluded.
+Set `model = false` for a 1×1×1 cube at each block position. Both call styles accept this option.
+
+```lua
+ctx.renderShader("block_outline", {
+    source = fragment,
+    blocks = { "minecraft:dragon_egg" },
+    model = false
+})
+```
+
+InSampler alpha is 1 inside the union
 and 0 outside. Shapes that overlap on screen merge even at different depths.
 See [diamond_ore_outline.lua](../examples/render-shaders/diamond_ore_outline.lua) for the full shader.
 
