@@ -5,6 +5,20 @@ icon: sword
 
 # Item
 
+## Client texture
+
+`stack.getTexture()` and `stack.texture` return the full PNG resource ID for the first sprite of the current GUI model, falling back to its particle sprite, for example `minecraft:textures/item/diamond.png`. Pass it directly to a texture slot in `renderModel`. The actual stack is used, so component-based model overrides can change the result. A layered model returns one sprite.
+
+`stack.texture_pack` identifies the active pack providing the PNG. A pack can replace the image without changing its ID. Mod namespaces are preserved. These lookups return `nil` on a dedicated server and when the sprite has no available PNG, including generated textures.
+
+```lua
+local stack = require("player").inventory.getStack(0)
+if stack then
+    local texture = stack.getTexture()
+    if texture then print(texture, stack.texture_pack) end
+end
+```
+
 ## Variables
 
 **count** (_number_)
