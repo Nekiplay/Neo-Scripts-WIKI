@@ -87,6 +87,16 @@ The optional `shader` accepts GLSL, a file path, a graphics stage table or a req
 
 `InSampler` contains the label on a transparent full-screen background. The mask follows the label's rotation and `throughWalls` setting. `SceneSampler` reads the scene before the batch of effects. The rectangle covers the framebuffer and radius is in pixels. To keep the billboard orientation, pass `nil` for all three angles.
 
+Both passes expose `uniform sampler2D DepthSampler`. Read `.r` at a glyph pixel for its reverse-Z depth. Larger values are closer to the camera. Outside the glyphs the depth is zero with `throughWalls = true` and comes from the scene with `throughWalls = false`. Use the original mask alpha to identify glyph pixels.
+
+The optional `prepass` field accepts a fragment shader, path or graphics stage table. It follows the same two-pass convention as `held_outline`.
+
+| Pass | InSampler | SceneSampler |
+| --- | --- | --- |
+| Single pass or `prepass` | Original glyph mask | Scene before the effects |
+| `source` after `prepass` | Prepass result | Original glyph mask |
+
+
 ```lua
 registerWorldRenderer(function(ctx)
     ctx.renderText(0.5, 66, 0.5, "Neo World", 2, 255, 255, 255, false,
