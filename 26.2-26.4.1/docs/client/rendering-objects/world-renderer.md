@@ -5,7 +5,19 @@ icon: earth-africa
 
 # World renderer
 
-## `renderFilled(box, red, green, blue, alpha, throughWalls)`
+## Optional drawing shaders
+
+All shape methods, including lines, paths, boxes, circles, spheres, cylinders, quads, hologram blocks and images, accept a final optional shader. For example, call `ctx.renderPolyline(points, 255, 255, 255, 255, 4, false, false, glow)`.
+
+Pass GLSL, a shader path, a graphics stage table or a request with `source`. A request can include `condition(method)`, `prepass`, `textures` (up to eight named samplers), `params`, `color` and `radius`. The method name includes the `render` prefix. A false condition keeps the ordinary drawing. Setup failures return `false, message`. Text and item conditions still receive the text or stack.
+
+Both passes use the `Shader2D` block with four vec4 fields (`rect`, `params`, `color`, `shape`). The first pass reads the drawing in `InSampler` and the frame before the effects in `SceneSampler`. With an optional `prepass`, the final shader reads its result in `InSampler` and the original drawing in `SceneSampler`. Both passes keep the original `DepthSampler`. Check the original alpha before interpreting depth.
+
+The mask uses reverse-Z depth. Higher values are closer. With `throughWalls = true` the object still writes its own depth into a cleared mask. Otherwise terrain can occlude the drawing. The rectangle covers the framebuffer.
+
+See `examples/client/movement_shader.lua` for a two-pass HUD line and a local movement trail.
+
+## `renderFilled(box, red, green, blue, alpha, throughWalls, [shader])`
 
 Draws a 3D filled block.
 
@@ -25,7 +37,7 @@ end)
 ```
 <figure><img src="../../.gitbook/assets/изображение (3).png" alt=""><figcaption></figcaption></figure>
 
-## `renderOutline(box, red, green, blue, alpha, lineWidth, throughWalls)`
+## `renderOutline(box, red, green, blue, alpha, lineWidth, throughWalls, [shader])`
 
 Draws a 3D outlined block.
 
@@ -129,7 +141,7 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (8).png" alt=""><figcaption></figcaption></figure>
 
-## `renderLinesFromPoints(points, red, green, blue, alpha, lineWidth, throughWalls)`
+## `renderLinesFromPoints(points, red, green, blue, alpha, lineWidth, throughWalls, [shader])`
 
 Draws a 3D line.
 
@@ -152,7 +164,7 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (6).png" alt=""><figcaption></figcaption></figure>
 
-## `renderLineFromCursor(x, y, z, red, green, blue, alpha, lineWidth)`
+## `renderLineFromCursor(x, y, z, red, green, blue, alpha, lineWidth, [shader])`
 
 Draws a 3D line from cursor.
 
@@ -175,14 +187,14 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (7).png" alt=""><figcaption></figcaption></figure>
 
-## `renderImage(path, x, y, z, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ, red, green, blue, alpha, throughWalls, yaw, pitch, roll)`
+## `renderImage(path, x, y, z, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ, red, green, blue, alpha, throughWalls, yaw, pitch, roll, [shader])`
 
 Draws a local image with optional yaw, pitch and roll in degrees. Pass the file `path` first, then the position and display `width` and `height`. `regionWidth` and `regionHeight` default to 1. All three offsets default to 0. The four RGBA channels each default to 255. `throughWalls` defaults to `true`.
 
 Use a `vector3d` for `pos` in the following overload.
 
 ```lua
-ctx.renderImage(path, pos, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ, red, green, blue, alpha, throughWalls, yaw, pitch, roll)
+ctx.renderImage(path, pos, width, height, regionWidth, regionHeight, offsetX, offsetY, offsetZ, red, green, blue, alpha, throughWalls, yaw, pitch, roll, shader)
 ```
 
 - `yaw` rotates around the Y axis.
@@ -200,7 +212,7 @@ end)
 
 <figure><img src="../../.gitbook/assets/image.png" alt=""><figcaption></figcaption></figure>
 
-## `renderBeaconBeam(x, y, z, red, green, blue)`
+## `renderBeaconBeam(x, y, z, red, green, blue, [shader])`
 
 Draws a 3D beacon beam.
 
@@ -223,7 +235,7 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (10).png" alt=""><figcaption></figcaption></figure>
 
-## `renderOutlineCircle(x, y, z, radius, segments, thickness, red, green, blue, alpha, throughWalls)`
+## `renderOutlineCircle(x, y, z, radius, segments, thickness, red, green, blue, alpha, throughWalls, [shader])`
 
 Draws a 3D outlined circle.
 
@@ -246,7 +258,7 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (1) (1).png" alt=""><figcaption></figcaption></figure>
 
-## `renderFilledCircle(x, y, z, radius, segments, red, green, blue, alpha, throughWalls)`
+## `renderFilledCircle(x, y, z, radius, segments, red, green, blue, alpha, throughWalls, [shader])`
 
 Draws a 3D outlined circle.
 
@@ -269,7 +281,7 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (2) (1).png" alt=""><figcaption></figcaption></figure>
 
-## `renderCylinder(x, y, z, radius, height, segments, red, green, blue, alpha, throughWalls)`
+## `renderCylinder(x, y, z, radius, height, segments, red, green, blue, alpha, throughWalls, [shader])`
 
 Draws a 3D cylinder.
 
@@ -292,7 +304,7 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (1).png" alt=""><figcaption></figcaption></figure>
 
-## `renderSphere(x, y, z, radius, segments, rings, red, green, blue, alpha, throughWalls)`
+## `renderSphere(x, y, z, radius, segments, rings, red, green, blue, alpha, throughWalls, [shader])`
 
 Draws a 3D sphere.
 
@@ -311,7 +323,7 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение.png" alt=""><figcaption></figcaption></figure>
 
-## `renderHologramBlock(x, y, z, id, alpha)`
+## `renderHologramBlock(x, y, z, id, alpha, [shader])`
 
 Draws a 3D block.
 
@@ -649,8 +661,8 @@ Arguments after the geometry are optional. To keep a default in the middle of a 
 Draws one straight segment from `p1` to `p2`.
 
 ```lua
-ctx.renderLine(p1, p2, red, green, blue, alpha, lineWidth, throughWalls)
-ctx.renderLine(x1, y1, z1, x2, y2, z2, red, green, blue, alpha, lineWidth, throughWalls)
+ctx.renderLine(p1, p2, red, green, blue, alpha, lineWidth, throughWalls, shader)
+ctx.renderLine(x1, y1, z1, x2, y2, z2, red, green, blue, alpha, lineWidth, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -666,7 +678,7 @@ ctx.renderLine(0, 65, 0, 2, 67, 0, 80, 190, 255, 255, 4, false)
 Connects consecutive entries in `points`, an ordered array of 2 to 1024 points.
 
 ```lua
-ctx.renderPolyline(points, red, green, blue, alpha, lineWidth, throughWalls, closed)
+ctx.renderPolyline(points, red, green, blue, alpha, lineWidth, throughWalls, closed, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -683,8 +695,8 @@ ctx.renderPolyline({a, b, c, d}, 80, 190, 255, 255, 4, false, true)
 Connects the three vertices and closes the last edge back to `p1`.
 
 ```lua
-ctx.renderTriangle(p1, p2, p3, red, green, blue, alpha, lineWidth, throughWalls)
-ctx.renderTriangle(x1, y1, z1, x2, y2, z2, x3, y3, z3, red, green, blue, alpha, lineWidth, throughWalls)
+ctx.renderTriangle(p1, p2, p3, red, green, blue, alpha, lineWidth, throughWalls, shader)
+ctx.renderTriangle(x1, y1, z1, x2, y2, z2, x3, y3, z3, red, green, blue, alpha, lineWidth, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -700,8 +712,8 @@ ctx.renderTriangle(a, b, c, 80, 190, 255, 255, 4, false)
 Fills the face defined by the three vertices. Use three distinct points that do not lie on one line.
 
 ```lua
-ctx.renderTriangleFilled(p1, p2, p3, red, green, blue, alpha, throughWalls)
-ctx.renderTriangleFilled(x1, y1, z1, x2, y2, z2, x3, y3, z3, red, green, blue, alpha, throughWalls)
+ctx.renderTriangleFilled(p1, p2, p3, red, green, blue, alpha, throughWalls, shader)
+ctx.renderTriangleFilled(x1, y1, z1, x2, y2, z2, x3, y3, z3, red, green, blue, alpha, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -716,7 +728,7 @@ ctx.renderTriangleFilled(a, b, c, 80, 190, 255, 160, false)
 Fills a quadrilateral. Supply `points` as one array of four `vector3d` values or tables with named `x`, `y`, `z` fields, in perimeter order. Only the first four entries are used. Indexed triples are unsupported here. Pass alpha explicitly to make the face visible.
 
 ```lua
-ctx.renderQuad(points, red, green, blue, alpha, throughWalls)
+ctx.renderQuad(points, red, green, blue, alpha, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 0.
@@ -731,8 +743,8 @@ ctx.renderQuad({a, b, c, d}, 80, 190, 255, 160, false)
 Draws the four edges in perimeter order, including the edge from `p4` to `p1`.
 
 ```lua
-ctx.renderOutlineQuad(p1, p2, p3, p4, red, green, blue, alpha, lineWidth, throughWalls)
-ctx.renderOutlineQuad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, red, green, blue, alpha, lineWidth, throughWalls)
+ctx.renderOutlineQuad(p1, p2, p3, p4, red, green, blue, alpha, lineWidth, throughWalls, shader)
+ctx.renderOutlineQuad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, red, green, blue, alpha, lineWidth, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -748,8 +760,8 @@ ctx.renderOutlineQuad(a, b, c, d, 80, 190, 255, 255, 4, false)
 Fills a quadrilateral using four separate vertices. Provide coplanar points in perimeter order to avoid crossing edges.
 
 ```lua
-ctx.renderQuadFilled(p1, p2, p3, p4, red, green, blue, alpha, throughWalls)
-ctx.renderQuadFilled(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, red, green, blue, alpha, throughWalls)
+ctx.renderQuadFilled(p1, p2, p3, p4, red, green, blue, alpha, throughWalls, shader)
+ctx.renderQuadFilled(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, red, green, blue, alpha, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -764,7 +776,7 @@ ctx.renderQuadFilled(a, b, c, d, 80, 190, 255, 160, false)
 Fills a convex polygon. Pass `points` as an array of 3 to 1024 coplanar vertices in perimeter order. The renderer closes the shape automatically.
 
 ```lua
-ctx.renderConvexPolyFilled(points, red, green, blue, alpha, throughWalls)
+ctx.renderConvexPolyFilled(points, red, green, blue, alpha, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -779,8 +791,8 @@ ctx.renderConvexPolyFilled({a, b, c, d}, 80, 190, 255, 160, false)
 Draws a quadratic Bézier curve from `p1` to `p3`. The control point `p2` pulls the curve toward it. The curve uses 32 segments.
 
 ```lua
-ctx.renderBezierQuadratic(p1, p2, p3, red, green, blue, alpha, lineWidth, throughWalls)
-ctx.renderBezierQuadratic(x1, y1, z1, x2, y2, z2, x3, y3, z3, red, green, blue, alpha, lineWidth, throughWalls)
+ctx.renderBezierQuadratic(p1, p2, p3, red, green, blue, alpha, lineWidth, throughWalls, shader)
+ctx.renderBezierQuadratic(x1, y1, z1, x2, y2, z2, x3, y3, z3, red, green, blue, alpha, lineWidth, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -796,8 +808,8 @@ ctx.renderBezierQuadratic(a, b, d, 80, 190, 255, 255, 4, false)
 Draws a cubic Bézier curve from `p1` to `p4` in 32 segments. `p2` controls the starting direction and `p3` controls the approach to the endpoint.
 
 ```lua
-ctx.renderBezierCubic(p1, p2, p3, p4, red, green, blue, alpha, lineWidth, throughWalls)
-ctx.renderBezierCubic(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, red, green, blue, alpha, lineWidth, throughWalls)
+ctx.renderBezierCubic(p1, p2, p3, p4, red, green, blue, alpha, lineWidth, throughWalls, shader)
+ctx.renderBezierCubic(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, red, green, blue, alpha, lineWidth, throughWalls, shader)
 ```
 
 - `red`, `green`, `blue`, `alpha` each default to 255.
@@ -813,8 +825,8 @@ ctx.renderBezierCubic(a, b, c, d, 80, 190, 255, 255, 4, false)
 Outlines an ellipse around `center` using 64 segments. `radiusX` and `radiusY` are positive radii along its local axes.
 
 ```lua
-ctx.renderEllipse(center, radiusX, radiusY, yaw, pitch, roll, red, green, blue, alpha, lineWidth, throughWalls)
-ctx.renderEllipse(x, y, z, radiusX, radiusY, yaw, pitch, roll, red, green, blue, alpha, lineWidth, throughWalls)
+ctx.renderEllipse(center, radiusX, radiusY, yaw, pitch, roll, red, green, blue, alpha, lineWidth, throughWalls, shader)
+ctx.renderEllipse(x, y, z, radiusX, radiusY, yaw, pitch, roll, red, green, blue, alpha, lineWidth, throughWalls, shader)
 ```
 
 - `yaw`, `pitch`, `roll` rotate the shape around Y, X and Z in degrees. Each defaults to 0. The shape starts in the XY plane. Use `0, 90, 0` for a horizontal shape.
@@ -831,8 +843,8 @@ ctx.renderEllipse(1, 65, 1, 1.5, 0.75, 0, 90, 0, 80, 190, 255, 255, 4, false)
 Fills an ellipse around `center` using 64 segments. `radiusX` and `radiusY` are positive radii along its local axes.
 
 ```lua
-ctx.renderEllipseFilled(center, radiusX, radiusY, yaw, pitch, roll, red, green, blue, alpha, throughWalls)
-ctx.renderEllipseFilled(x, y, z, radiusX, radiusY, yaw, pitch, roll, red, green, blue, alpha, throughWalls)
+ctx.renderEllipseFilled(center, radiusX, radiusY, yaw, pitch, roll, red, green, blue, alpha, throughWalls, shader)
+ctx.renderEllipseFilled(x, y, z, radiusX, radiusY, yaw, pitch, roll, red, green, blue, alpha, throughWalls, shader)
 ```
 
 - `yaw`, `pitch`, `roll` rotate the shape around Y, X and Z in degrees. Each defaults to 0. The shape starts in the XY plane. Use `0, 90, 0` for a horizontal shape.
@@ -848,8 +860,8 @@ ctx.renderEllipseFilled(1, 65, 1, 1.5, 0.75, 0, 90, 0, 80, 190, 255, 160, false)
 Outlines a regular polygon around `center`. `radius` is the positive distance to each vertex. `sides` is an integer clamped to 3–512.
 
 ```lua
-ctx.renderNgon(center, radius, sides, yaw, pitch, roll, red, green, blue, alpha, lineWidth, throughWalls)
-ctx.renderNgon(x, y, z, radius, sides, yaw, pitch, roll, red, green, blue, alpha, lineWidth, throughWalls)
+ctx.renderNgon(center, radius, sides, yaw, pitch, roll, red, green, blue, alpha, lineWidth, throughWalls, shader)
+ctx.renderNgon(x, y, z, radius, sides, yaw, pitch, roll, red, green, blue, alpha, lineWidth, throughWalls, shader)
 ```
 
 - `yaw`, `pitch`, `roll` rotate the shape around Y, X and Z in degrees. Each defaults to 0. The shape starts in the XY plane. Use `0, 90, 0` for a horizontal shape.
@@ -866,8 +878,8 @@ ctx.renderNgon(1, 65, 1, 1.5, 6, 0, 90, 0, 80, 190, 255, 255, 4, false)
 Fills a regular polygon around `center`. `radius` is the positive distance to each vertex. `sides` is an integer clamped to 3–512.
 
 ```lua
-ctx.renderNgonFilled(center, radius, sides, yaw, pitch, roll, red, green, blue, alpha, throughWalls)
-ctx.renderNgonFilled(x, y, z, radius, sides, yaw, pitch, roll, red, green, blue, alpha, throughWalls)
+ctx.renderNgonFilled(center, radius, sides, yaw, pitch, roll, red, green, blue, alpha, throughWalls, shader)
+ctx.renderNgonFilled(x, y, z, radius, sides, yaw, pitch, roll, red, green, blue, alpha, throughWalls, shader)
 ```
 
 - `yaw`, `pitch`, `roll` rotate the shape around Y, X and Z in degrees. Each defaults to 0. The shape starts in the XY plane. Use `0, 90, 0` for a horizontal shape.
