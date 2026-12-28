@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Базовые директории источника и назначения
-const baseSrc = path.resolve('26.2/docs');
-const baseDest = 'C:/xampp/htdocs/wiki/26.2';
+const baseSrc = path.resolve('26.2-26.4.1/docs');
+const baseDest = 'C:/xampp/htdocs/wiki/26.2-26.4.1';
 
 // Список задач для копирования:
 // from - имя папки внутри docs/
