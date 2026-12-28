@@ -274,13 +274,42 @@ use a stone fallback and cannot be mined normally. Both peers need the updated m
 | `speedFactor`, `jumpFactor` | Movement and jump multipliers (0..4, default 1) |
 | `sound` | SoundType name such as `stone`, `glass`, `wood` |
 | `collision` or `noCollision` | Solid by default. Choose one flag |
-| `shape` | One outline and collision box `{x1,y1,z1,x2,y2,z2}` in 0..16, independent of the model |
+| `facing` | `"fixed"` (default), `"player"` toward the player, `"look"` along horizontal look, or `"face"` outward from the clicked face, including up and down |
+| `stairs` | `true` is equivalent to using `content.registerStairs` |
+| `shape` | Shared outline and collision, independent of the model. Defaults to a full cube |
+| `hitbox` | Overrides the targeting outline |
+| `collisionShape` | Overrides physical collision. Set `collision=false` or `noCollision=true` to walk through the block |
+
+Each shape accepts one box or a list of 1–16 boxes. Use `{x1,y1,z1,x2,y2,z2}` or `{from={x1,y1,z1},to={x2,y2,z2}}` with increasing coordinates on each axis in 0..16. A single shape field supplies both shapes. For example, this block has a stepped outline and a flat collision surface.
+
+```lua
+local content = require("content")
+content.registerBlock("demo:step", {
+    slot = 9,
+    hitbox = {{0,0,0,16,8,16}, {0,8,8,16,16,16}},
+    collisionShape = {0,0,0,16,8,16}
+})
+```
+
+Design the model, hitbox and collision facing north. All three rotate together on placement. For stairs, Minecraft selects the direction and top/bottom half and updates inner and outer corners as neighbors change. Stairs connect to vanilla and custom stairs in the same half. Omit `facing`, `shape`, `hitbox` and `collisionShape` for stairs. You can still disable collision.
+
+```lua
+local content = require("content")
+content.registerBlock("demo:display", {
+    slot = 10, facing = "player", model = "minecraft:block/furnace"
+})
+content.registerStairs("demo:oak_steps", {
+    slot = 11, model = "minecraft:block/oak_stairs", sound = "wood"
+})
+```
+
+Stairs default to stone stairs. Use an existing vanilla stair model with matching `_inner` and `_outer` variants or supply a bundled `texture` for all three models. Slot 11 uses `neoscripts:runtime_stairs_11`. Keep both the slot and the block kind permanent. Ordinary blocks and stairs share the same 256-slot limit.
 
 Other startup settings are rejected. The common environment accepts plain tables,
 `content.createSettings` and `content.blockSettings`. Keep interaction callbacks in
 the server script. Use `registerUseBlockCallback` or `registerBreakBlockBeforeCallback`
-and check `event.blockstate.identifier`. Each slot has a distinct numeric
-`blockstate.id`. Resolve the state with `require("blocks").getFromIdentifier("minigame:logo")`.
+and check `event.blockstate.identifier`. Each placed state has a numeric
+`blockstate.id` that can vary with orientation and corners. Compare `blockstate.identifier` for the logical ID. Resolve the state with `require("blocks").getFromIdentifier("minigame:logo")`.
 
 Operators can use `/give @s minigame:logo 4`, `/setblock ~ ~ ~2 minigame:logo`
 and `/fill ~1 ~ ~2 ~3 ~ ~2 minigame:ice`. Use plain IDs as the block to place.

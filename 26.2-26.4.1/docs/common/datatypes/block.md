@@ -73,6 +73,27 @@ icon: cube
 
 **properties** ([Block Properties](block_properties.md))
 
+## Resource pack models
+
+On the client, `state.model` or `state.getModel()` returns the first matching JSON model from the active resource packs. `state.models` or `state.getModels()` returns all matching multipart parts and weighted alternatives. The result is `nil` on a dedicated server or when no matching JSON model can be read. This also applies to blocks drawn entirely by a special renderer without a JSON model.
+
+```lua
+local state = require("world").getBlock(0, 64, 0)
+local model = state and state.model
+if model then
+    print(model.id, model.x, model.y, model.z)
+    print(model.json)
+    for key, texture in pairs(model.textures) do
+        print(key, texture)
+    end
+end
+```
+
+* `id` is the namespaced model ID. `json` is the original model file. `parent` is the direct parent, if present.
+* `elements` and `textures` include inherited data and resolved texture aliases. Element coordinates are local to the model. `x`, `y`, `z` (degrees) and `uvlock` describe the blockstate transform separately.
+* Entries with the same `group` are alternatives with relative `weight`. Different groups render together. A block state alone has no world position to seed the random selection.
+* Each access reads current resources. Keep the returned table when using it repeatedly and read again after a pack reload or state change.
+
 ## Settable Properties
 
 Some block state properties can be modified for fake blocks:

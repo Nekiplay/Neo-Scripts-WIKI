@@ -87,6 +87,15 @@ Texture file is read immediately into memory (`DynamicContent.textureData`) and 
 
 ## `registerBlock(id [, settings])`
 
+Use `facing = "player"` to face the player or `"look"` to face the same horizontal direction. Use `"face"` for the outward normal of the clicked face (including floors and ceilings). The default is `"fixed"`. Author the model and both shapes facing north. They rotate together on placement.
+
+```lua
+content.registerBlock("demo:panel", {
+    facing = "face", model = "config/neoscripts/models/panel.json",
+    shape = {0,0,14,16,16,16}
+})
+```
+
 Register a new cube block (`Block(Properties.of().setId(key))`). For custom name overrides `Block#getName()`. See [first-block](https://docs.fabricmc.net/develop/blocks/first-block).
 
 **Parameters:**
@@ -133,7 +142,7 @@ content.registerBlockItem("neoscripts:ruby_slab", slab)
 
 ## `registerStairs(id, baseIdOrState [, settings])`
 
-Register a `StairBlock(baseState, props)`. Base can be string id (`"minecraft:stone"` / `"neoscripts:ruby_block"`) or `LuaBlockState` returned by `registerBlock`. Copies properties from base via `ofFullCopy`. Generates stairs/inner/outer models and 40 variants.
+For common scripts use [runtime stairs](../../server/client-scripts.md#common-block-scripts) with a permanent slot. For local startup scripts, register a `StairBlock(baseState, props)`. Minecraft handles placement, upside-down steps and changing corners with matching-half neighbors. Base can be string id (`"minecraft:stone"` / `"neoscripts:ruby_block"`) or `LuaBlockState` returned by `registerBlock`. Copies properties from base via `ofFullCopy`. Generates stairs/inner/outer models and 40 variants.
 
 **Example:**
 
@@ -860,7 +869,9 @@ By default block is full cube `16×16×16`. Controls:
 
 * `noCollision = true` / `collision = false` / `collidable = false` → `Properties.noCollision()` (walk-through, like grass)
 * `noOcclusion = true` / `transparent = true` → `noOcclusion()` (does not block light, like glass)
-* custom shape via `shape` / `collisionShape` / `boxes` / `hitbox` — list of boxes in `0..32` units (16 = 1 block). Supports height `>16` for 2-block tall colliders.
+* `shape` or `boxes` sets the shared shape. Use `hitbox` for targeting and `collisionShape` for movement. A single field still sets both. Disabling collision keeps the outline selectable. The model stays unchanged.
+* Example: `content.registerBlock("test:low", { hitbox={0,0,0,16,16,16}, collisionShape={0,0,0,16,8,16} })`
+* Startup shapes — list of boxes in `0..32` units (16 = 1 block). Supports height `>16` for 2-block tall colliders.
 
 **Shape formats (all equivalent):**
 
@@ -935,7 +946,9 @@ Mutable userdata `content_settings` (`typename() == "content_settings"`). Fields
 | `ignitedByLava` | boolean | `nil` | `ignitedByLava()` if `true`. |
 | `noCollision` / `no_collision` / `collision=false` | boolean | `false` | `noCollision()`. |
 | `noOcclusion` / `transparent` | boolean | `false` | `noOcclusion()`. |
-| `shape` / `collisionShape` / `boxes` / `hitbox` | table | `nil` | Custom VoxelShape: list of boxes `{from={x,y,z},to={x2,y2,z2}}` or flat `{x1,y1,z1,x2,y2,z2}`. Units `0..32` (16 = 1 block). Example `{{from={0,0,0},to={16,32,16}}}` for 2 blocks high. |
+| `hitbox` | table | `nil` | Targeting outline override. |
+| `collisionShape` | table | `nil` | Physical collision override. |
+| `shape` / `boxes` | table | `nil` | Custom VoxelShape: list of boxes `{from={x,y,z},to={x2,y2,z2}}` or flat `{x1,y1,z1,x2,y2,z2}`. Units `0..32` (16 = 1 block). Example `{{from={0,0,0},to={16,32,16}}}` for 2 blocks high. |
 | `drops` / `drop` / `loot` / `lootTable` | string\|table\|boolean | `nil` | Loot table for block (see [Drops & loot tables](#drops--loot-tables)). `nil` = drop itself, `false`/`{}` = nothing, `"minecraft:diamond"` = one item, `{"minecraft:diamond","minecraft:stick"}` = each own pool (all drop), `{{id="minecraft:diamond", count=3}, {id="minecraft:emerald", min=1, max=3}, {id="minecraft:diamond", weight=10}}` with `count`/`min`/`max`/`weight`/`conditions`. Generates `data/<ns>/loot_table/blocks/<path>.json` (+ legacy `loot_tables`). |
 | `ore` / `oreGen` / `generation` / `worldgen` / `vein` | table\|boolean | `nil` | Ore generation (see [Ore generation](#ore-generation)). `true` = default vein, `{size=12,count=20,minY=-24,maxY=70,height="trapezoid",replace="stone_ore_replaceables",biomes="overworld",discardChance=0.0,featureId="ns:custom"}` → `worldgen/configured_feature` + `placed_feature` + `BiomeModifications`. |
 | `tags` / `tag` / `itemTags` | string\|table | `nil` | Item tags for recipes (see [Tags](#tags)). `"c:tin_ingots"` or `{"c:tin_ingots","c:ingots/tin"}` or `{{tag="c:tin_ingots"}}` → `data/<tagNs>/tags/item/<path>.json`. On blocks also adds to block tags for convenience. |
