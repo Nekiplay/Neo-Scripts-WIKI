@@ -11,7 +11,7 @@ export default defineUserConfig({
 
   // 1. Важно: базовый URL-путь. Должен совпадать с названием папки в htdocs.
   // Обязательно должен начинаться и заканчиваться косой чертой (/).
-  base: '/Neo-Scripts-WIKI/1.21.11/'
+  base: '/Neo-Scripts-WIKI/1.21.11/',
   
   plugins: [
     searchPlugin({
