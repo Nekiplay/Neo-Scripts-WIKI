@@ -263,7 +263,7 @@ A batch accepts up to 256 combined declarations. Each block needs a unique
 and block items at startup. F3 and chunk palettes use `neoscripts:runtime_block_7`
 for slot 7. Never reuse a slot in an existing world. Resend the same declarations
 on every join, including after server restarts. Before they load, saved blocks
-use a stone fallback and cannot be mined normally. Both peers need the updated mod.
+use vanilla fallback models. Players without Neo Scripts see the corresponding vanilla blocks and cannot receive scripts.
 
 | Setting | Meaning |
 |---|---|
@@ -303,7 +303,22 @@ content.registerStairs("demo:oak_steps", {
 })
 ```
 
-Stairs default to stone stairs. Use an existing vanilla stair model with matching `_inner` and `_outer` variants or supply a bundled `texture` for all three models. Slot 11 uses `neoscripts:runtime_stairs_11`. Keep both the slot and the block kind permanent. Ordinary blocks and stairs share the same 256-slot limit.
+Stairs default to stone stairs. Use an existing vanilla stair model with matching `_inner` and `_outer` variants or supply a bundled `texture` for all three models. Slot 11 uses `neoscripts:runtime_stairs_11`. Keep both the slot and the block kind permanent. All block types share the same 256-slot limit.
+
+### Additional common block types
+
+Use these calls inside a common script. Include `logo.png` in the request or omit `texture` for the default vanilla appearance.
+
+~~~lua
+content.registerSlab("minigame:slab", {slot = 12, texture = "logo.png"})
+content.registerFence("minigame:fence", {slot = 13, texture = "logo.png"})
+content.registerDoor("minigame:door", {slot = 14, texture = "logo.png"})
+content.registerTrapdoor("minigame:trapdoor", {slot = 15, texture = "logo.png"})
+content.registerContainer("minigame:container", {slot = 16, texture = "logo.png"})
+content.registerWorkstation("minigame:workstation", {slot = 17, texture = "logo.png"})
+~~~
+
+The defaults are stone slabs, oak fences, oak doors, oak trapdoors, barrels (27 slots) and crafting tables (3×3). Use a matching vanilla model such as `model = "minecraft:block/spruce_fence"` instead of a texture to reuse its variants. Omit facing and shape settings. Minecraft selects the placement and connections. Server packages use a settings table as the second argument. Local startup scripts have separate signatures and can define custom menus.
 
 Other startup settings are rejected. The common environment accepts plain tables,
 `content.createSettings` and `content.blockSettings`. Keep interaction callbacks in
