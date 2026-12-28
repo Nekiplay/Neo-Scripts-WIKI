@@ -9,7 +9,7 @@ icon: earth-africa
 
 Use world coordinates or replace `x, y, z` with a single `vector3d`. A full cube spans `scale` blocks (default 1). Set `throughWalls` to true to ignore terrain depth (default false).
 
-Pass a model ID such as `minecraft:block/oak_stairs`, a result of `block.getModel()` (uses its ID and blockstate rotations), or a local JSON path. JSON models must use Minecraft cuboid `elements`. Parent IDs resolve through active resource packs. Generated sprites, arbitrary entity models, block tint, UV lock and display transforms are unsupported.
+Pass a model ID such as `minecraft:block/oak_stairs`, a result of `block.getModel()` (uses its ID and blockstate rotations), a cuboid model from `stack.getModel()`, or a local JSON path. JSON models must use Minecraft cuboid `elements`. Parent IDs resolve through active resource packs. Generated sprites, arbitrary entity models, block tint, UV lock and display transforms are unsupported.
 
 All arguments after `model` are optional. Override texture slots by name with resource IDs or PNG paths. For `assets/mypack/textures/block/marble.png` in an active resource pack, set `side = "mypack:block/marble"` or `side = "mypack:textures/block/marble.png"`. Minecraft uses the highest priority pack for each ID. Pass `nil` to keep the model textures. Local paths are relative to the game directory and available to local client scripts only. Yaw, pitch and roll rotate around Y, X and Z in degrees about model point (8, 8, 8), defaulting to zero. A trailing shader string or request table applies to the combined mask. Shader sampler names in `shader.textures` are independent of model slots.
 
