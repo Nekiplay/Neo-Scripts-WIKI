@@ -189,6 +189,10 @@ export default defineUserConfig({
                 link: "/client/libs/imgui/draw-list.html",
               },
               {
+                text: "Text shaders",
+                link: "/client/libs/imgui/text-shaders.html",
+              },
+              {
                 text: "🔧 Components",
                 link: "/client/libs/imgui/components.html",
                 collapsible: true,

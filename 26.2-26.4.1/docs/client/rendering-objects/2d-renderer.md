@@ -112,7 +112,7 @@ Draws a filled rectangle. Color channels are 0–255 and alpha supports transpar
 
 Draws a line between two screen points. thickness defaults to 1.
 
-## renderPolygon({points = {{x=..., y=...}, ...}, red=..., green=..., blue=..., alpha=...}, [shader])
+## `renderPolygon({points = {{x=..., y=...}, ...}, red=..., green=..., blue=..., alpha=...}, [shader])`
 
 Draws a filled polygon. This method takes one options table. Its points field is an array of point tables with x and y fields. At least three points are required.
 

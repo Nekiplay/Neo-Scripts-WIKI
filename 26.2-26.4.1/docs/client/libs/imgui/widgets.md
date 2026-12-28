@@ -52,14 +52,13 @@ end
 
 ## Text
 
-### `text(text)`
+### `text(text, shader?)`
 
-Display plain text.
+Display text in the current style. Pass a [text shader](text-shaders.md) for a custom effect on this label.
 
-**Parameters:**
-* `text` (string).
+Both `text` and `textColored` return `nil` on success. A shader error draws the ordinary text and returns `false, message`.
 
-### `textColored(r, g, b, a, text)`
+### `textColored(r, g, b, a, text, shader?)`
 
 Display colored text. Colors are 0.0–1.0 floats.
 
@@ -67,8 +66,9 @@ Display colored text. Colors are 0.0–1.0 floats.
 * `r` (number) - red (0.0–1.0).
 * `g` (number) - green (0.0–1.0).
 * `b` (number) - blue (0.0–1.0).
-* `a` (number, optional) - alpha (0.0–1.0, default 1.0).
-* `text` (string) - text to display (5th argument!).
+* `a` (number) - alpha (0.0–1.0).
+* `text` (string) - text to display.
+* `shader` (optional) - [GLSL source or shader options](text-shaders.md).
 
 ```lua
 imgui.textColored(1.0, 0.0, 0.0, 1.0, "Red text")
@@ -94,11 +94,13 @@ Display a label and value pair.
 
 Display a separator line with centered text.
 
-### `calcTextSize(text, hideAfterDoubleHash?, wrapWidth?)`
+### `calcTextSize(text, hideAfterDoubleHash?, wrapWidth?, size?)`
 
-Calculate text dimensions.
+Calculate text dimensions in pixels. The optional fourth argument selects a font size from 1 to 128 pixels. Use the same size for [draw list text](draw-list.md#text) to keep it centered. The measurement excludes any shader margin.
 
-**Returns:** (width, height)
+```lua
+local width, height = imgui.calcTextSize("Orbit", false, -1, 24)
+```
 
 ---
 
