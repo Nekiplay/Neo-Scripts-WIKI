@@ -81,14 +81,28 @@ registerWorldRenderer(function(ctx)
 end)
 ```
 
-## `renderText(x, y, z, text, scale, red, green, blue, throughWalls, yaw, pitch, roll)`
+## `renderText(x, y, z, text, scale, red, green, blue, throughWalls, yaw, pitch, roll, shader)`
+
+The optional `shader` accepts GLSL, a file path, a graphics stage table or a request with `source`, `condition(text)`, `textures`, `params`, `color` and `radius`. The condition receives the string. Returning false keeps the ordinary label. Setup errors return `false, message`.
+
+`InSampler` contains the label on a transparent full-screen background. The mask follows the label's rotation and `throughWalls` setting. `SceneSampler` reads the scene before the batch of effects. The rectangle covers the framebuffer and radius is in pixels. To keep the billboard orientation, pass `nil` for all three angles.
+
+```lua
+registerWorldRenderer(function(ctx)
+    ctx.renderText(0.5, 66, 0.5, "Neo World", 2, 255, 255, 255, false,
+        nil, nil, nil, { source = "outline.glsl", color = {0, 1, 1, 1} })
+end)
+```
+
+See `examples/client/text_shaders.lua` in Neo-Scripts for a self-contained shader.
+
 
 Draws text with optional yaw, pitch and roll in degrees. `scale` defaults to 1. Pass RGB values from 0 to 255 for the text color. The default is white. `throughWalls` follows `blue` directly and defaults to `true`.
 
 Use a `vector3d` for `pos` in the following overload.
 
 ```lua
-ctx.renderText(pos, text, scale, red, green, blue, throughWalls, yaw, pitch, roll)
+ctx.renderText(pos, text, scale, red, green, blue, throughWalls, yaw, pitch, roll, shader)
 ```
 
 - `yaw` rotates around the Y axis.

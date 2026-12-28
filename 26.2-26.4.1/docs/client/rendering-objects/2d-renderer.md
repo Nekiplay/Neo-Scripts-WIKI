@@ -69,9 +69,24 @@ end)
 
 Returns the rendered width of a string in GUI-scaled pixels.
 
-## renderText(x, y, text, red, green, blue, alpha, shadow, scale)
+## renderText(x, y, text, red, green, blue, alpha, shadow, scale, shader)
 
 Draws text at GUI-scaled screen coordinates. Color channels are 0–255. shadow defaults to true and scale defaults to 1.
+
+The optional last argument accepts GLSL, a path, a graphics stage table, or a request with `source`, `condition(text)`, `textures`, `params`, `color`, `radius`, `margin` and `under`. Returning false from the condition skips the shader and keeps the text. Setup errors return `false, message`.
+
+`InSampler` contains the glyphs and optional shadow on transparent pixels. Use its alpha to outline the letters. `SceneSampler` reads the frame before the batch of effects. The first vector in `Shader2D` holds the text rectangle in framebuffer pixels. The effect runs after the GUI by default. Set `under = true` to draw it before the GUI.
+
+```lua
+register2DRenderer(function(ctx)
+    ctx.renderText(12, 12, "Neo HUD", 255, 255, 255, 255, false, 2, {
+        source = "outline.glsl",
+        condition = function(text) return text:sub(1, 3) == "Neo" end
+    })
+end)
+```
+
+See `examples/client/text_shaders.lua` in Neo-Scripts for a self-contained shader.
 
 ## renderImage(path, x, y, width, height, u, v, regionWidth, regionHeight)
 
