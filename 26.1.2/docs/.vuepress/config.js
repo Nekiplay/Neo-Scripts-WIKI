@@ -212,7 +212,7 @@ export default defineUserConfig({
 
   // 2. Путь, куда VuePress будет сохранять собранные файлы при сборке.
   // Указываем папку htdocs внутри вашего установленного XAMPP.
-  dest: 'C:/xampp/htdocs/wiki/26.1.2',
+  base: '/Neo-Scripts-WIKI/26.1.2/'
 
   bundler: viteBundler(),
 })
