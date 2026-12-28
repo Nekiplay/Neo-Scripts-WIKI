@@ -12,12 +12,16 @@ Pass a model ID such as `minecraft:block/oak_stairs`, a result of `block.getMode
 
 All arguments after `model` are optional. Override texture slots by name with resource IDs or PNG paths. For `assets/mypack/textures/block/marble.png` in an active resource pack, set `side = "mypack:block/marble"` or `side = "mypack:textures/block/marble.png"`. Minecraft uses the highest priority pack for each ID. Pass `nil` to keep the model textures. Local paths are relative to the game directory and available to local client scripts only. Yaw, pitch and roll rotate around Y, X and Z in degrees about model point (8, 8, 8), defaulting to zero. A trailing shader string or request table applies to the combined mask. Shader sampler names in `shader.textures` are independent of model slots.
 
+Save [diamond_armor.json](https://github.com/Nekiplay/Neo-Scripts/blob/work/examples/client/diamond_armor.json) in `config/neoscripts/scripts/`. The [complete example](https://github.com/Nekiplay/Neo-Scripts/blob/work/examples/client/render_model.lua) adds an outline shader to both views.
+
 ```lua
+local armor = "config/neoscripts/scripts/diamond_armor.json"
+local textures = {
+    armor = "minecraft:entity/equipment/humanoid/diamond",
+    leggings = "minecraft:entity/equipment/humanoid_leggings/diamond"
+}
 register2DRenderer(function(ctx)
-    local textures = {bottom = "minecraft:block/stone", side = "minecraft:block/bricks",
-                      top = "minecraft:block/gold_block"}
-    ctx.renderModel(48, 48, "minecraft:block/stairs", textures, 40, 35, 20, 0)
-    -- For a local file, use "config/neoscripts/chair.json" and e.g. {wood = "config/wood.png"}.
+    ctx.renderModel(44, 62, armor, textures, 104, -30, 12, 0)
 end)
 ```
 
