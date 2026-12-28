@@ -5,6 +5,25 @@ icon: earth-africa
 
 # World renderer
 
+## `renderModel(x, y, z, model, textures, scale, yaw, pitch, roll, throughWalls, shader)`
+
+Use world coordinates or replace `x, y, z` with a single `vector3d`. A full cube spans `scale` blocks (default 1). Set `throughWalls` to true to ignore terrain depth (default false).
+
+Pass a model ID such as `minecraft:block/oak_stairs`, a result of `block.getModel()` (uses its ID and blockstate rotations), or a local JSON path. Models must use Minecraft cuboid `elements`. Parent IDs resolve through active resource packs. Generated sprites, entity models, block tint, UV lock and display transforms are unsupported.
+
+All arguments after `model` are optional. Override texture slots by name with resource IDs or PNG paths. For `assets/mypack/textures/block/marble.png` in an active resource pack, set `side = "mypack:block/marble"` or `side = "mypack:textures/block/marble.png"`. Minecraft uses the highest priority pack for each ID. Pass `nil` to keep the model textures. Local paths are relative to the game directory and available to local client scripts only. Yaw, pitch and roll rotate around Y, X and Z in degrees about model point (8, 8, 8), defaulting to zero. A trailing shader string or request table applies to the combined mask. Shader sampler names in `shader.textures` are independent of model slots.
+
+```lua
+registerWorldRenderer(function(ctx)
+    local textures = {bottom = "minecraft:block/stone", side = "minecraft:block/bricks",
+                      top = "minecraft:block/gold_block"}
+    ctx.renderModel(0.5, 65, 0.5, "minecraft:block/stairs", textures, 1, 35, 20, 0)
+    -- For a local file, use "config/neoscripts/chair.json" and e.g. {wood = "config/wood.png"}.
+end)
+```
+
+Returns `true` on submission, `false, message` on a model or shader error, or `nil` without a drawing context or valid world position.
+
 ## `renderFilled(box, red, green, blue, alpha, throughWalls)`
 
 Draws a 3D filled block.

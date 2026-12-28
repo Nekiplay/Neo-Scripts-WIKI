@@ -4,6 +4,25 @@ icon: browser
 
 # 2D renderer
 
+## `renderModel(x, y, model, textures, size, yaw, pitch, roll, shader)`
+
+Use GUI coordinates for the center of the orthographic projection. A full cube spans `size` GUI pixels before rotation (default 32). Faces are sorted by center depth, so intersecting elements can overlap incorrectly.
+
+Pass a model ID such as `minecraft:block/oak_stairs`, a result of `block.getModel()` (uses its ID and blockstate rotations), or a local JSON path. Models must use Minecraft cuboid `elements`. Parent IDs resolve through active resource packs. Generated sprites, entity models, block tint, UV lock and display transforms are unsupported.
+
+All arguments after `model` are optional. Override texture slots by name with resource IDs or PNG paths. For `assets/mypack/textures/block/marble.png` in an active resource pack, set `side = "mypack:block/marble"` or `side = "mypack:textures/block/marble.png"`. Minecraft uses the highest priority pack for each ID. Pass `nil` to keep the model textures. Local paths are relative to the game directory and available to local client scripts only. Yaw, pitch and roll rotate around Y, X and Z in degrees about model point (8, 8, 8), defaulting to zero. A trailing shader string or request table applies to the combined mask. Shader sampler names in `shader.textures` are independent of model slots.
+
+```lua
+register2DRenderer(function(ctx)
+    local textures = {bottom = "minecraft:block/stone", side = "minecraft:block/bricks",
+                      top = "minecraft:block/gold_block"}
+    ctx.renderModel(48, 48, "minecraft:block/stairs", textures, 40, 35, 20, 0)
+    -- For a local file, use "config/neoscripts/chair.json" and e.g. {wood = "config/wood.png"}.
+end)
+```
+
+Returns `true` on submission, `false, message` on a model or shader error, or `nil` without a drawing context.
+
 ## `renderShader(source, [options])`
 
 Use `context.renderShader(source, x, y, width, height, [options])` for a rectangle.
