@@ -89,9 +89,42 @@ Draws a line between two screen points. thickness defaults to 1.
 
 Draws a filled polygon. This method takes one options table. Its points field is an array of point tables with x and y fields. At least three points are required.
 
-## renderItemStack(x, y, itemStack, scale, owner, decorations)
+## renderItemStack(x, y, itemStack, scale, owner, decorations, shader)
 
 Draws an ItemStack or LuaItemStack at screen coordinates. scale defaults to 1. owner is an optional living entity and decorations defaults to false.
+
+## renderInventoryShader(shader)
+
+Call this each frame to target active, nonempty slots in the open inventory or container. The condition receives a stack copy and the zero-based menu slot index. With no container open the call does nothing. For a manually drawn icon, pass the same shader as the last argument to `renderItemStack`. Its condition receives only the stack. A false result skips the effect and keeps the normal item.
+
+Pass GLSL, a path, a stage table, or a request with `source` and the same options as a rectangle shader. Both calls return `false, message` on shader setup errors. `InSampler` contains the icon from the GUI atlas on a transparent background, excluding counts and durability bars. Oversized icons rendered outside that atlas are skipped. `SceneSampler` contains the frame before the batch of item effects. `under = true` runs before the GUI, so opaque panels can cover the effect.
+
+```lua
+local highlight = {
+    source = [[
+        #version 330
+        uniform sampler2D InSampler;
+        layout(std140) uniform Shader2D { vec4 rect; vec4 params; vec4 color; vec4 shape; };
+        in vec2 texCoord;
+        out vec4 fragColor;
+        void main() {
+            float a = texture(InSampler, texCoord).a;
+            fragColor = vec4(color.rgb, color.a * a);
+        }
+    ]],
+    color = {0.1, 0.9, 1, 0.45},
+    condition = function(stack, slot)
+        return stack.identifier == "minecraft:diamond"
+    end
+}
+
+register2DRenderer(function(ctx)
+    ctx.renderInventoryShader(highlight)
+    -- For an existing stack, draw a separate icon at twice the normal size.
+    -- ctx.renderItemStack(12, 12, stack, 2, nil, false, highlight)
+end)
+```
+
 ## Mouse and screen properties
 
 The 2D renderer context exposes live properties in GUI-scaled coordinates.

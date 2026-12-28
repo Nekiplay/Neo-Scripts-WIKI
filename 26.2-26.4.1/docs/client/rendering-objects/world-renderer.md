@@ -46,14 +46,27 @@ end)
 
 <figure><img src="../../.gitbook/assets/изображение (4).png" alt=""><figcaption></figcaption></figure>
 
-## `renderItemStack(x, y, z, item, scale, spinDegreesPerSecond, bob, yaw, pitch, roll)`
+## `renderItemStack(x, y, z, item, scale, spinDegreesPerSecond, bob, yaw, pitch, roll, shader)`
+
+The optional last argument accepts the [item shader request](2d-renderer.md#renderinventoryshadershader), GLSL, a file path or a stage table. The condition receives a stack copy. Returning false keeps the ordinary model. Shader setup errors return `false, message`.
+
+`InSampler` is a full-screen silhouette of the submitted model, including its rotation and bob. Sample its alpha to limit the effect to the item. The mask ignores world occlusion. `SceneSampler` reads the scene before the item effects. The rectangle covers the framebuffer, radius is in pixels, and GUI options `under` and `margin` do not apply.
+
+Using the `highlight` request from the 2D example in the same script:
+
+```lua
+registerWorldRenderer(function(ctx)
+    ctx.renderItemStack(0.5, 65, 0.5, "minecraft:diamond", 1, 45, 0.08, nil, nil, nil, highlight)
+end)
+```
+
 
 Draws an item with optional yaw, pitch and roll in degrees. Set spinDegreesPerSecond to 0 for a fixed orientation. Pass an item ID such as `"minecraft:diamond"` or an `ItemStack` / `LuaItemStack`. `scale` defaults to 1. Automatic spin defaults to 45 degrees per second, and `bob` defaults to 0.08 blocks. Set both to 0 to keep the item still.
 
 Use a `vector3d` for `pos` in the following overload.
 
 ```lua
-ctx.renderItemStack(pos, item, scale, spinDegreesPerSecond, bob, yaw, pitch, roll)
+ctx.renderItemStack(pos, item, scale, spinDegreesPerSecond, bob, yaw, pitch, roll, shader)
 ```
 
 - `yaw` rotates around the Y axis.
