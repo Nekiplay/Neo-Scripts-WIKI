@@ -7,7 +7,7 @@ icon: paper-plane
 
 Library `packets` provides reliable custom packets between logical client and server via `neoscripts:lua_packet` payload. Data is serialized to JSON. Tables (including nested), numbers, strings and booleans are supported.
 
-> **Requires:** fabric API networking (`PayloadTypeRegistry` + `ServerPlayNetworking`/`ClientPlayNetworking`). Payload is registered automatically in `client: LuaEvents` and `server: LuaEvents` for both directions.
+On Fabric and NeoForge, targeted sends return `false` for unsupported clients. Broadcasts skip them and return `true` if at least one send succeeds. Check `server.hasNeoScripts(player)` to provide a vanilla fallback.
 
 Require:
 

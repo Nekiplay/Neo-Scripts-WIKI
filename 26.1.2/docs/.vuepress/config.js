@@ -11,7 +11,7 @@ export default defineUserConfig({
 
   // 1. Важно: базовый URL-путь. Должен совпадать с названием папки в htdocs.
   // Обязательно должен начинаться и заканчиваться косой чертой (/).
-  base: '/wiki/26.1.2/',
+  base: '/Neo-Scripts-WIKI/26.1.2/',
 
   plugins: [
     searchPlugin({
@@ -212,7 +212,7 @@ export default defineUserConfig({
 
   // 2. Путь, куда VuePress будет сохранять собранные файлы при сборке.
   // Указываем папку htdocs внутри вашего установленного XAMPP.
-  dest: 'C:/xampp/htdocs/wiki/26.1.2',
+  dest: process.env.WIKI_DEST || 'dist/26.1.2',
 
   bundler: viteBundler(),
 })

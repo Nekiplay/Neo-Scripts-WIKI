@@ -33,6 +33,7 @@ end)
 | **Tables** | [tables.md](tables.md) | `beginTable`, `tableSetupColumn`, `tableHeadersRow`, `tableNextRow`, `tableSetColumnIndex`, `endTable` |
 | **Menus & Popups** | [menus.md](menus.md) | `beginMenuBar`, `beginMenu`, `menuItem`, `beginPopup`, `openPopup`, `beginTabBar`, `beginTooltip`, `treeNode`, `collapsingHeader` |
 | **Draw List** | [draw-list.md](draw-list.md) | `dl.renderLine`, `dl.renderText`, `dl.renderRect`, `dl.renderCircle`, `dl.renderImage` |
+| **Text shaders** | [text-shaders.md](text-shaders.md) | Apply a GLSL effect to a single label with `text`, `textColored` or `dl.renderText` |
 | **Styling** | [styling.md](styling.md) | `pushStyleColor`, `pushStyleVar`, `pushFont`, `pushID`, font loading |
 | **State Queries** | [state.md](state.md) | `isItemHovered`, `getWindowSize`, `getCursorPos`, `getScrollY`, `isKeyDown`, `isMouseClicked` |
 | **Constants** | [constants.md](constants.md) | All `WindowFlags`, `Col_*`, `StyleVar_*`, `TableFlags_*`, `Dir_*`, `DrawFlags_*` |

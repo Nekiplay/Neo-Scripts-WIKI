@@ -128,6 +128,8 @@ content.registerBlock("neoscripts:tink_cast", { model="tinker_construct:block/ca
 content.registerBlock("neoscripts:custom_model", { model="config/neoscripts/models/custom.json" })
 ```
 
+For server-sent packages see [common block types](../../server/client-scripts.md#additional-common-block-types).
+
 ## `registerSlab(id [, settings])`
 
 Register a `SlabBlock`. Generates `blockstates/type=bottom|top|double`, models `block/<path>` (`minecraft:block/slab`) and `block/<path>_top`.

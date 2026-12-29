@@ -50,6 +50,18 @@ end)
 
 Returns `true` on submission, `false, message` on a model or shader error, or `nil` without a drawing context.
 
+## Optional drawing shaders
+
+All shape methods, including lines, paths, rectangles, polygons, arcs, circles and images, accept a final optional shader. For example, call `ctx.renderLine(12, 14, 64, 14, 255, 255, 255, 255, 2, glow)`.
+
+Pass GLSL, a shader path, a graphics stage table or a request with `source`. A request can include `condition(method)`, `prepass`, `textures` (up to eight named samplers), `params`, `color` and `radius`. The method name includes the `render` prefix. A false condition keeps the ordinary drawing. Setup failures return `false, message`. Text and item conditions still receive the text or stack.
+
+Both passes use the `Shader2D` block with four vec4 fields (`rect`, `params`, `color`, `shape`). The first pass reads the drawing in `InSampler` and the frame before the effects in `SceneSampler`. With an optional `prepass`, the final shader reads its result in `InSampler` and the original drawing in `SceneSampler`. Both passes keep the original `DepthSampler`. Check the original alpha before interpreting depth.
+
+The GUI mask has flat depth at the GUI layer, including atlas icons. It cannot provide the underlying 3D model depth. The rectangle follows the transformed drawing in framebuffer pixels. Use `margin` for space around the drawing (default 32 GUI units) and `under = true` for the pass before the GUI.
+
+See `examples/client/movement_shader.lua` for a two-pass HUD line and a local movement trail.
+
 ## `renderShader(source, [options])`
 
 Use `context.renderShader(source, x, y, width, height, [options])` for a rectangle.
@@ -115,29 +127,77 @@ end)
 
 Returns the rendered width of a string in GUI-scaled pixels.
 
-## renderText(x, y, text, red, green, blue, alpha, shadow, scale)
+## renderText(x, y, text, red, green, blue, alpha, shadow, scale, shader)
 
 Draws text at GUI-scaled screen coordinates. Color channels are 0–255. shadow defaults to true and scale defaults to 1.
 
-## renderImage(path, x, y, width, height, u, v, regionWidth, regionHeight)
+The optional last argument accepts GLSL, a path, a graphics stage table, or a request with `source`, `condition(text)`, `textures`, `params`, `color`, `radius`, `margin` and `under`. Returning false from the condition skips the shader and keeps the text. Setup errors return `false, message`.
+
+`InSampler` contains the glyphs and optional shadow on transparent pixels. Use its alpha to outline the letters. `SceneSampler` reads the frame before the batch of effects. The first vector in `Shader2D` holds the text rectangle in framebuffer pixels. The effect runs after the GUI by default. Set `under = true` to draw it before the GUI.
+
+```lua
+register2DRenderer(function(ctx)
+    ctx.renderText(12, 12, "Neo HUD", 255, 255, 255, 255, false, 2, {
+        source = "outline.glsl",
+        condition = function(text) return text:sub(1, 3) == "Neo" end
+    })
+end)
+```
+
+See `examples/client/text_shaders.lua` in Neo-Scripts for a self-contained shader.
+
+## renderImage(path, x, y, width, height, u, v, regionWidth, regionHeight, [shader])
 
 Draws an image from a local file path. The source region arguments u, v, regionWidth, and regionHeight are optional. Region dimensions default to the image width and height.
 
-## renderRect(x, y, width, height, red, green, blue, alpha)
+## renderRect(x, y, width, height, red, green, blue, alpha, [shader])
 
 Draws a filled rectangle. Color channels are 0–255 and alpha supports transparency.
 
-## renderLine(x1, y1, x2, y2, red, green, blue, alpha, thickness)
+## renderLine(x1, y1, x2, y2, red, green, blue, alpha, thickness, [shader])
 
 Draws a line between two screen points. thickness defaults to 1.
 
-## renderPolygon({points = {{x=..., y=...}, ...}, red=..., green=..., blue=..., alpha=...})
+## `renderPolygon({points = {{x=..., y=...}, ...}, red=..., green=..., blue=..., alpha=...}, [shader])`
 
 Draws a filled polygon. This method takes one options table. Its points field is an array of point tables with x and y fields. At least three points are required.
 
-## renderItemStack(x, y, itemStack, scale, owner, decorations)
+## renderItemStack(x, y, itemStack, scale, owner, decorations, shader)
 
 Draws an ItemStack or LuaItemStack at screen coordinates. scale defaults to 1. owner is an optional living entity and decorations defaults to false.
+
+## renderInventoryShader(shader)
+
+Call this each frame to target active, nonempty slots in the open inventory or container. The condition receives a stack copy and the zero-based menu slot index. The carried stack uses index `-1`. The HUD hotbar (indices 0–8) and offhand (40) also receive the shader while a container is open. The condition runs separately for each displayed copy. The effect follows the pickup animation. Stack count labels, their shadows and standard Minecraft tooltip rectangles hide the item effect, including its margin. For a manually drawn icon, pass the same shader as the last argument to `renderItemStack`. Its condition receives only the stack. A false result skips the effect and keeps the normal item.
+
+Pass GLSL, a path, a stage table, or a request with `source` and the same options as a rectangle shader. Both calls return `false, message` on shader setup errors. `InSampler` contains the icon from the GUI atlas on a transparent background, excluding counts and durability bars. Oversized icons rendered outside that atlas are skipped. `SceneSampler` contains the frame before the batch of item effects. `under = true` runs before the GUI, so opaque panels can cover the effect.
+
+```lua
+local highlight = {
+    source = [[
+        #version 330
+        uniform sampler2D InSampler;
+        layout(std140) uniform Shader2D { vec4 rect; vec4 params; vec4 color; vec4 shape; };
+        in vec2 texCoord;
+        out vec4 fragColor;
+        void main() {
+            float a = texture(InSampler, texCoord).a;
+            fragColor = vec4(color.rgb, color.a * a);
+        }
+    ]],
+    color = {0.1, 0.9, 1, 0.45},
+    condition = function(stack, slot)
+        return stack.identifier == "minecraft:diamond"
+    end
+}
+
+register2DRenderer(function(ctx)
+    ctx.renderInventoryShader(highlight)
+    -- For an existing stack, draw a separate icon at twice the normal size.
+    -- ctx.renderItemStack(12, 12, stack, 2, nil, false, highlight)
+end)
+```
+
 ## Mouse and screen properties
 
 The 2D renderer context exposes live properties in GUI-scaled coordinates.
@@ -173,7 +233,7 @@ The remaining examples use the same callback parameter, `ctx`. All arguments are
 Fills a disk.
 
 ```lua
-ctx.renderCircle(x, y, radius, red, green, blue, alpha)
+ctx.renderCircle(x, y, radius, red, green, blue, alpha, shader)
 ```
 
 - `x`, `y` specify the center. Both default to 0.
@@ -189,7 +249,7 @@ ctx.renderCircle(100, 100, 48, 90, 190, 255, 220)
 Fills the space between two circles. The center stays transparent.
 
 ```lua
-ctx.renderRing(x, y, outerRadius, innerRadius, red, green, blue, alpha)
+ctx.renderRing(x, y, outerRadius, innerRadius, red, green, blue, alpha, shader)
 ```
 
 - `x`, `y` specify the center. Both default to 0.
@@ -206,7 +266,7 @@ ctx.renderRing(100, 100, 48, 38, 90, 190, 255, 220)
 Fills a slice from the center to the outer edge.
 
 ```lua
-ctx.renderSector(x, y, radius, startAngle, endAngle, red, green, blue, alpha)
+ctx.renderSector(x, y, radius, startAngle, endAngle, red, green, blue, alpha, shader)
 ```
 
 - `x`, `y` specify the center. Both default to 0.
@@ -223,7 +283,7 @@ ctx.renderSector(100, 100, 48, -math.pi / 2, 0, 90, 190, 255, 220)
 Fills a slice of a ring. Use this for a radial menu with an open center.
 
 ```lua
-ctx.renderArc(x, y, outerRadius, innerRadius, startAngle, endAngle, red, green, blue, alpha)
+ctx.renderArc(x, y, outerRadius, innerRadius, startAngle, endAngle, red, green, blue, alpha, shader)
 ```
 
 - `x`, `y` specify the center. Both default to 0.
@@ -241,7 +301,7 @@ ctx.renderArc(100, 100, 48, 22, math.rad(315), math.rad(405), 90, 190, 255, 220)
 Draws a curved band of constant thickness measured inward from the outer edge.
 
 ```lua
-ctx.renderArcStroke(x, y, outerRadius, thickness, startAngle, endAngle, red, green, blue, alpha)
+ctx.renderArcStroke(x, y, outerRadius, thickness, startAngle, endAngle, red, green, blue, alpha, shader)
 ```
 
 - `x`, `y` specify the center. Both default to 0.
@@ -265,8 +325,8 @@ The methods below return `true` when submitted and `nil` if the renderer is unav
 Outlines a triangle with vertices `p1`, `p2`, `p3`.
 
 ```lua
-ctx.renderTriangle(x1, y1, x2, y2, x3, y3, red, green, blue, alpha, width)
-ctx.renderTriangle(p1, p2, p3, red, green, blue, alpha, width)
+ctx.renderTriangle(x1, y1, x2, y2, x3, y3, red, green, blue, alpha, width, shader)
+ctx.renderTriangle(p1, p2, p3, red, green, blue, alpha, width, shader)
 ```
 
 - Each `pN` replaces the corresponding `xN, yN` coordinate pair.
@@ -282,8 +342,8 @@ ctx.renderTriangle({100, 40}, {150, 120}, {50, 120}, 90, 190, 255, 255, 3)
 Fills a triangle with vertices `p1`, `p2`, `p3`.
 
 ```lua
-ctx.renderTriangleFilled(x1, y1, x2, y2, x3, y3, red, green, blue, alpha)
-ctx.renderTriangleFilled(p1, p2, p3, red, green, blue, alpha)
+ctx.renderTriangleFilled(x1, y1, x2, y2, x3, y3, red, green, blue, alpha, shader)
+ctx.renderTriangleFilled(p1, p2, p3, red, green, blue, alpha, shader)
 ```
 
 - Each `pN` replaces the corresponding `xN, yN` coordinate pair.
@@ -298,8 +358,8 @@ ctx.renderTriangleFilled({100, 40}, {150, 120}, {50, 120}, 90, 190, 255, 180)
 Outlines a quadrilateral with vertices `p1` through `p4` in perimeter order.
 
 ```lua
-ctx.renderQuad(x1, y1, x2, y2, x3, y3, x4, y4, red, green, blue, alpha, width)
-ctx.renderQuad(p1, p2, p3, p4, red, green, blue, alpha, width)
+ctx.renderQuad(x1, y1, x2, y2, x3, y3, x4, y4, red, green, blue, alpha, width, shader)
+ctx.renderQuad(p1, p2, p3, p4, red, green, blue, alpha, width, shader)
 ```
 
 - Each `pN` replaces the corresponding `xN, yN` coordinate pair.
@@ -315,8 +375,8 @@ ctx.renderQuad({60, 40}, {140, 50}, {160, 120}, {40, 120}, 90, 190, 255, 255, 3)
 Fills a quadrilateral with vertices `p1` through `p4` in perimeter order.
 
 ```lua
-ctx.renderQuadFilled(x1, y1, x2, y2, x3, y3, x4, y4, red, green, blue, alpha)
-ctx.renderQuadFilled(p1, p2, p3, p4, red, green, blue, alpha)
+ctx.renderQuadFilled(x1, y1, x2, y2, x3, y3, x4, y4, red, green, blue, alpha, shader)
+ctx.renderQuadFilled(p1, p2, p3, p4, red, green, blue, alpha, shader)
 ```
 
 - Each `pN` replaces the corresponding `xN, yN` coordinate pair.
@@ -331,7 +391,7 @@ ctx.renderQuadFilled({60, 40}, {140, 50}, {160, 120}, {40, 120}, 90, 190, 255, 1
 Connects consecutive points with straight segments.
 
 ```lua
-ctx.renderPolyline(points, red, green, blue, alpha, width, closed)
+ctx.renderPolyline(points, red, green, blue, alpha, width, closed, shader)
 ```
 
 - `points` is an ordered array of 2–1024 points.
@@ -348,7 +408,7 @@ ctx.renderPolyline({{20, 90}, {65, 35}, {110, 70}, {160, 25}}, 90, 190, 255, 255
 Fills a convex polygon and closes the final edge automatically.
 
 ```lua
-ctx.renderConvexPolyFilled(points, red, green, blue, alpha)
+ctx.renderConvexPolyFilled(points, red, green, blue, alpha, shader)
 ```
 
 - `points` is an ordered array of 3–1024 vertices in perimeter order.
@@ -363,8 +423,8 @@ ctx.renderConvexPolyFilled({{40, 60}, {100, 25}, {160, 60}, {140, 120}, {60, 120
 Draws a quadratic Bézier curve from `p1` to `p3`. Control point `p2` determines the bend.
 
 ```lua
-ctx.renderBezierQuadratic(x1, y1, x2, y2, x3, y3, red, green, blue, alpha, width)
-ctx.renderBezierQuadratic(p1, p2, p3, red, green, blue, alpha, width)
+ctx.renderBezierQuadratic(x1, y1, x2, y2, x3, y3, red, green, blue, alpha, width, shader)
+ctx.renderBezierQuadratic(p1, p2, p3, red, green, blue, alpha, width, shader)
 ```
 
 - Each `pN` replaces the corresponding `xN, yN` coordinate pair.
@@ -380,8 +440,8 @@ ctx.renderBezierQuadratic({20, 100}, {100, 10}, {180, 100}, 90, 190, 255, 255, 3
 Draws a cubic Bézier curve from `p1` to `p4`. Control points `p2` and `p3` set the departure and approach directions.
 
 ```lua
-ctx.renderBezierCubic(x1, y1, x2, y2, x3, y3, x4, y4, red, green, blue, alpha, width)
-ctx.renderBezierCubic(p1, p2, p3, p4, red, green, blue, alpha, width)
+ctx.renderBezierCubic(x1, y1, x2, y2, x3, y3, x4, y4, red, green, blue, alpha, width, shader)
+ctx.renderBezierCubic(p1, p2, p3, p4, red, green, blue, alpha, width, shader)
 ```
 
 - Each `pN` replaces the corresponding `xN, yN` coordinate pair.
@@ -397,8 +457,8 @@ ctx.renderBezierCubic({20, 100}, {60, 10}, {140, 160}, {180, 70}, 90, 190, 255, 
 Outlines an ellipse around `center`.
 
 ```lua
-ctx.renderEllipse(cx, cy, rx, ry, rotationDegrees, red, green, blue, alpha, width)
-ctx.renderEllipse(center, rx, ry, rotationDegrees, red, green, blue, alpha, width)
+ctx.renderEllipse(cx, cy, rx, ry, rotationDegrees, red, green, blue, alpha, width, shader)
+ctx.renderEllipse(center, rx, ry, rotationDegrees, red, green, blue, alpha, width, shader)
 ```
 
 - `cx`, `cy` or `center` specify the center in GUI pixels.
@@ -416,8 +476,8 @@ ctx.renderEllipse(100, 80, 65, 30, -20, 90, 190, 255, 255, 3)
 Fills an ellipse around `center`.
 
 ```lua
-ctx.renderEllipseFilled(cx, cy, rx, ry, rotationDegrees, red, green, blue, alpha)
-ctx.renderEllipseFilled(center, rx, ry, rotationDegrees, red, green, blue, alpha)
+ctx.renderEllipseFilled(cx, cy, rx, ry, rotationDegrees, red, green, blue, alpha, shader)
+ctx.renderEllipseFilled(center, rx, ry, rotationDegrees, red, green, blue, alpha, shader)
 ```
 
 - `cx`, `cy` or `center` specify the center in GUI pixels.
@@ -434,8 +494,8 @@ ctx.renderEllipseFilled(100, 80, 65, 30, -20, 90, 190, 255, 180)
 Outlines a regular polygon around `center`.
 
 ```lua
-ctx.renderNgon(cx, cy, radius, sides, rotationDegrees, red, green, blue, alpha, width)
-ctx.renderNgon(center, radius, sides, rotationDegrees, red, green, blue, alpha, width)
+ctx.renderNgon(cx, cy, radius, sides, rotationDegrees, red, green, blue, alpha, width, shader)
+ctx.renderNgon(center, radius, sides, rotationDegrees, red, green, blue, alpha, width, shader)
 ```
 
 - `cx`, `cy` or `center` specify the center in GUI pixels.
@@ -453,8 +513,8 @@ ctx.renderNgon(100, 80, 45, 6, 30, 90, 190, 255, 255, 3)
 Fills a regular polygon around `center`.
 
 ```lua
-ctx.renderNgonFilled(cx, cy, radius, sides, rotationDegrees, red, green, blue, alpha)
-ctx.renderNgonFilled(center, radius, sides, rotationDegrees, red, green, blue, alpha)
+ctx.renderNgonFilled(cx, cy, radius, sides, rotationDegrees, red, green, blue, alpha, shader)
+ctx.renderNgonFilled(center, radius, sides, rotationDegrees, red, green, blue, alpha, shader)
 ```
 
 - `cx`, `cy` or `center` specify the center in GUI pixels.

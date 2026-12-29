@@ -15,6 +15,19 @@ All color values are 0–255 (RGBA). Coordinates are in pixels.
 
 ---
 
+## Shader effects
+
+Use `imgui.renderShader(source, options?)` to process the entire ImGui layer for the current script and frame. The last call wins. Queue one or more rectangle effects with `imgui.dl.renderShader(source, x, y, width, height, options?)`. Use a [text shader](text-shaders.md) for a single label.
+
+Both functions return `true` on success or `false, message` on failure. Supply GLSL, a file path or a table of stages. You can also put the options and `source` in one table. A rectangle needs positive dimensions and a graphics shader.
+
+* `InSampler` reads the script's ImGui layer. `SceneSampler` reads the frame behind it. Use straight alpha for the result.
+* `params` and `color` supply four numbers each, defaulting to zeros and ones respectively. Shader colors use 0–1 components. Set `textures` to a table of up to eight named image paths.
+* Set `condition` to a function returning false to skip an effect for this frame.
+* Rectangle effects accept `under = true` to draw behind the ImGui layer, `radius` for the corner radius and `margin` for extra drawing space. The defaults are `false`, `0` and `32`. The `Shader2D` block holds four `vec4` values in order. These give the lower-left rectangle and its size in framebuffer pixels, `params`, `color` and the radius in pixels in the final vector's first component.
+
+---
+
 ## Lines
 
 ### `renderLine(x1, y1, x2, y2, red, green, blue, alpha, thickness)`
@@ -175,9 +188,9 @@ dl.renderFilledNgon(100, 100, 30, 6, 255, 0, 0, 200) -- hexagon
 
 ## Text
 
-### `renderText(x, y, text, red, green, blue, alpha)`
+### `renderText(x, y, text, red, green, blue, alpha, shader?, size?)`
 
-Draw text at position.
+Draw text at the top-left position. Returns `true` for a successful draw, including when a condition skips the effect. A shader error draws the ordinary text and returns `false, message`.
 
 | # | Param | Default |
 |---|-------|---------|
@@ -185,9 +198,13 @@ Draw text at position.
 | 2 | y | 0 |
 | 3 | text | "" |
 | 4–7 | red–alpha | 255 |
+| 8 | [text shader](text-shaders.md) | `nil` |
+| 9 | size in pixels, integer from 1 to 128 | current font size |
 
 ```lua
 dl.renderText(100, 100, "Hello", 255, 255, 255, 255)
+local w, h = imgui.calcTextSize("Orbit", false, -1, 24)
+dl.renderText(200 - w / 2, 150 - h / 2, "Orbit", 132, 220, 255, 255, nil, 24)
 ```
 
 ---
