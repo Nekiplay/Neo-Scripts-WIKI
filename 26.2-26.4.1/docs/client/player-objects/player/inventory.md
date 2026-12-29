@@ -9,7 +9,33 @@ icon: backpack
 
 ### [carriedItem](/common/datatypes/item.md)
 
+The stack picked up and held on the cursor.
+
+### [hoveredItem](/common/datatypes/item.md)
+
+The stack in the slot under the pointer in the local player's inventory or an open container. Returns `nil` when the slot is empty, the pointer is outside the slots, or no inventory screen is open.
+
+For example, if you pick up stone and hover over diamonds in a chest, `hoveredItem` gives you the diamonds and `carriedItem` gives you the stone.
+
 ## Functions
+
+## `getHoveredItem()`
+
+Returns the same [item](/common/datatypes/item.md) or `nil` as `player.inventory.hoveredItem`.
+
+```lua
+local player = require("player")
+local previous
+
+registerClientTick(function()
+    local item = player.inventory.getHoveredItem()
+    local id = item and item.identifier
+    if id ~= previous then
+        previous = id
+        if id then print(id) end
+    end
+end)
+```
 
 ## `isAnyScreenOpened()`
 
