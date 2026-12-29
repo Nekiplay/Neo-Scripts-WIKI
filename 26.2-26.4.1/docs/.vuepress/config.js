@@ -91,35 +91,6 @@ export default defineUserConfig({
               { text: "📝 Component", link: "/common/datatypes/component.html" },
             ],
           },
-          {
-            text: "🧠 Deep Java Learning (djl)",
-            link: "/common/libs/deep-java-learining-djl4.html",
-            collapsible: true,
-            children: [
-              {
-                text: "Examples",
-                link: "/common/libs/deep-java-learining-djl4/examples.html",
-              },
-            ],
-          },
-          {
-            text: "🐱 Catboost",
-            link: "/common/libs/catboost/index.html",
-            collapsible: true,
-            children: [
-              {
-                text: "Model",
-                link: "/common/libs/catboost/cat-boost-model/index.html",
-                collapsible: true,
-                children: [
-                  {
-                    text: "Predictions",
-                    link: "/common/libs/catboost/cat-boost-model/cat-boost-predictions.html",
-                  },
-                ],
-              },
-            ],
-          },
           { text: "🧵 Threads", link: "/common/libs/threads.html" },
           { text: "👥 Entities Registry", link: "/common/libs/entities.html" },
           { text: "🪣 Items Registry", link: "/common/libs/items.html" },
