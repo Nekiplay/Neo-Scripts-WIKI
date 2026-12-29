@@ -156,24 +156,6 @@ export default defineUserConfig({
           { text: "🪟 Window", link: "/client/general/window.html" },
           { text: "🎥 Camera", link: "/client/libs/camera.html" },
           { text: "🖼️ Textures", link: "/client/libs/textures.html" },
-          {
-            text: "🧱 Baritone API", link: "/client/libs/baritone/",
-            collapsible: true,
-            children: [
-              {
-                text: "Baritone Settings",
-                link: "/client/libs/baritone/settings.html"
-              },
-              {
-                text: "Baritone Pathing Behavior",
-                link: "/client/libs/baritone/pathing_behavior.html"
-              },
-              {
-                text: "Baritone Mining Behavior",
-                link: "/client/libs/baritone/mining_behavior.html"
-              },
-            ],
-          },
           { text: "🗺️ Xaero Minimap", link: "/client/libs/xaero-minimap.html" },
           {
             text: '💻 ImGUI',
