@@ -4,6 +4,52 @@ icon: browser
 
 # 2D renderer
 
+## `renderModel(x, y, model, textures, size, yaw, pitch, roll, shader)`
+
+Use GUI coordinates for the center of the orthographic projection. A full cube spans `size` GUI pixels before rotation (default 32). Faces are sorted by center depth, so intersecting elements can overlap incorrectly.
+
+Pass a model ID such as `minecraft:block/oak_stairs`, a result of `block.getModel()` (uses its ID and blockstate rotations), a model from `stack.getModel()`, or a local JSON path. JSON models can use cuboid `elements` or generated item textures. With no elements, `layer0` and subsequent layers are extruded along their alpha contours. Animated strips use the first frame. Parent IDs resolve through active resource packs. Special item renderers, arbitrary entity models, item and block tint, UV lock and display transforms are unsupported.
+
+All arguments after `model` are optional. Override texture slots by name with resource IDs or PNG paths. For `assets/mypack/textures/block/marble.png` in an active resource pack, set `side = "mypack:block/marble"` or `side = "mypack:textures/block/marble.png"`. Minecraft uses the highest priority pack for each ID. Pass `nil` to keep the model textures. Local paths are relative to the game directory and available to local client scripts only. Yaw, pitch and roll rotate around Y, X and Z in degrees about model point (8, 8, 8), defaulting to zero. A trailing shader string or request table applies to the combined mask. Shader sampler names in `shader.textures` are independent of model slots.
+
+### Built-in armor with a shader
+
+[render_player_armor.lua](https://github.com/Nekiplay/Neo-Scripts/blob/work/examples/client/render_player_armor.lua) uses Minecraft's player armor layers without a JSON file. Use `minecraft:player_armor` or `minecraft:player_slim_armor`. Both default to diamond. Override `armor` and `leggings` to change the two textures. The suit is about two blocks tall at scale 1, or twice the specified size in GUI pixels.
+
+The last argument applies one shader to the combined silhouette. This example adds a cyan tint.
+
+```lua
+local tint = {source = [[
+#version 330
+uniform sampler2D InSampler;
+in vec2 texCoord;
+out vec4 fragColor;
+void main() {
+    fragColor = vec4(0.1, 0.9, 1.0, 0.3 * texture(InSampler, texCoord).a);
+}
+]]}
+register2DRenderer(function(ctx)
+    ctx.renderModel(44, 62, "minecraft:player_armor", nil, 52, -30, 12, 0, tint)
+end)
+```
+
+### Local JSON file
+
+Save [diamond_armor.json](https://github.com/Nekiplay/Neo-Scripts/blob/work/examples/client/diamond_armor.json) in `config/neoscripts/scripts/`. The [complete example](https://github.com/Nekiplay/Neo-Scripts/blob/work/examples/client/render_model.lua) adds an outline shader to both views.
+
+```lua
+local armor = "config/neoscripts/scripts/diamond_armor.json"
+local textures = {
+    armor = "minecraft:entity/equipment/humanoid/diamond",
+    leggings = "minecraft:entity/equipment/humanoid_leggings/diamond"
+}
+register2DRenderer(function(ctx)
+    ctx.renderModel(44, 62, armor, textures, 104, -30, 12, 0)
+end)
+```
+
+Returns `true` on submission, `false, message` on a model or shader error, or `nil` without a drawing context.
+
 ## Optional drawing shaders
 
 All shape methods, including lines, paths, rectangles, polygons, arcs, circles and images, accept a final optional shader. For example, call `ctx.renderLine(12, 14, 64, 14, 255, 255, 255, 255, 2, glow)`.

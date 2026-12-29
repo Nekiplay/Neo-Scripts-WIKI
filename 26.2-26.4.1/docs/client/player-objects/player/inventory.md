@@ -9,7 +9,56 @@ icon: backpack
 
 ### [carriedItem](/common/datatypes/item.md)
 
+The stack picked up and held on the cursor.
+
+### [hoveredItem](/common/datatypes/item.md)
+
+The stack in the slot under the pointer in the local player's inventory or an open container. Returns `nil` when the slot is empty, the pointer is outside the slots, or no inventory screen is open.
+
+For example, if you pick up stone and hover over diamonds in a chest, `hoveredItem` gives you the diamonds and `carriedItem` gives you the stone.
+
+### `hoveredSlot`
+
+The zero-based index of the slot under the pointer in the open menu. The first slot in a chest is `0`. Empty slots still have an index, even when `hoveredItem` is `nil`. Returns `nil` outside the slots or when no inventory screen is open.
+
 ## Functions
+
+## `getHoveredSlot()`
+
+Returns the same integer or `nil` as `player.inventory.hoveredSlot`.
+
+```lua
+local player = require("player")
+local previous
+
+registerClientTick(function()
+    local slot = player.inventory.getHoveredSlot()
+    if slot == previous then return end
+    previous = slot
+    if slot == nil then return end
+
+    local item = player.inventory.hoveredItem
+    print(("Slot %d - %s"):format(slot, item and item.identifier or "empty"))
+end)
+```
+
+## `getHoveredItem()`
+
+Returns the same [item](/common/datatypes/item.md) or `nil` as `player.inventory.hoveredItem`.
+
+```lua
+local player = require("player")
+local previous
+
+registerClientTick(function()
+    local item = player.inventory.getHoveredItem()
+    local id = item and item.identifier
+    if id ~= previous then
+        previous = id
+        if id then print(id) end
+    end
+end)
+```
 
 ## `isAnyScreenOpened()`
 

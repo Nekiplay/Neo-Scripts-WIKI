@@ -5,6 +5,20 @@ icon: cube
 
 # Block
 
+## Client texture
+
+`state.getTexture()` and `state.texture` return the full PNG resource ID for the particle sprite of this block state, for example `minecraft:textures/block/stone.png`. Pass it directly to a texture slot in `renderModel`. For individual face textures, inspect `state.getModel().textures` when a JSON model is available.
+
+`state.texture_pack` identifies the active pack providing the PNG. A pack can replace the image without changing its ID. Mod namespaces are preserved. These lookups return `nil` on a dedicated server and when the sprite has no available PNG, including generated textures.
+
+```lua
+local state = require("world").getBlockState(0, 64, 0)
+if state then
+    local texture = state.getTexture()
+    if texture then print(texture, state.texture_pack) end
+end
+```
+
 ## Variables
 
 **id** (_number_)

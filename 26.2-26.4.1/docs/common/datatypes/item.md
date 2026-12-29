@@ -5,6 +5,41 @@ icon: sword
 
 # Item
 
+## Client models
+
+`stack.getModel()` and `stack.model` return the first readable model selected for this stack in the GUI. `stack.getModels()` and `stack.models` return all active parts of a composite in order.
+
+**Migration.** The `stack.model` property now returns a read-only model reference. Replace old string reads and assignments with `stack.model_id`, for example `stack.model_id = "ruby"`. Use `stack.item_model` to change the item definition ID.
+
+The client reads the active pack definition at `items/<item_model>.json` in the component's namespace. It evaluates conditions, selects and numeric ranges for the current stack. Special renderers expose only their base JSON. Empty stacks, dedicated servers and selections without readable JSON return `nil`.
+
+Each entry includes its model `id`, original `json`, optional `parent`, inherited `textures` with resolved aliases, optional `elements` and a one-based `group` index. A stone item resolves to `minecraft:block/stone`. Pass both cuboid and generated item models to `renderModel` for rotation in the HUD or world. Generated items use the texture outline to build side faces. Special renderer geometry is unavailable.
+
+```lua
+local stack = require("player").inventory.getStack(0)
+local model = stack and stack.model
+if model then
+    print(model.id, model.parent)
+    for slot, texture in pairs(model.textures) do
+        print(slot, texture)
+    end
+end
+```
+
+## Client texture
+
+`stack.getTexture()` and `stack.texture` return the full PNG resource ID for the first sprite of the current GUI model, falling back to its particle sprite, for example `minecraft:textures/item/diamond.png`. Pass it directly to a texture slot in `renderModel`. The actual stack is used, so component-based model overrides can change the result. A layered model returns one sprite.
+
+`stack.texture_pack` identifies the active pack providing the PNG. A pack can replace the image without changing its ID. Mod namespaces are preserved. These lookups return `nil` on a dedicated server and when the sprite has no available PNG, including generated textures.
+
+```lua
+local stack = require("player").inventory.getStack(0)
+if stack then
+    local texture = stack.getTexture()
+    if texture then print(texture, stack.texture_pack) end
+end
+```
+
 ## Variables
 
 **count** (_number_)
@@ -75,7 +110,7 @@ icon: sword
 
 **hypixel\_enchantments** / **hypixel\_ench** (_table list_, writable_) - Hypixel enchantments with name and level fields
 
-**model\_id** / **model** (_string_, writable_) - string model selector in custom model data used by resource packs.
+**model\_id** (_string_, writable_) - string model selector in custom model data used by resource packs.
 
 **custom\_model\_data** (_number_, writable_) - numeric model selector in custom model data.
 
