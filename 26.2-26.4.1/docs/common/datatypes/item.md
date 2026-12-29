@@ -13,7 +13,7 @@ icon: sword
 
 The client reads the active pack definition at `items/<item_model>.json` in the component's namespace. It evaluates conditions, selects and numeric ranges for the current stack. Special renderers expose only their base JSON. Empty stacks, dedicated servers and selections without readable JSON return `nil`.
 
-Each entry includes its model `id`, original `json`, optional `parent`, inherited `textures` with resolved aliases, optional `elements` and a one-based `group` index. A stone item resolves to `minecraft:block/stone`. Models with cuboid elements work with `renderModel`. For generated sprites or special rendering, use `renderItemStack`.
+Each entry includes its model `id`, original `json`, optional `parent`, inherited `textures` with resolved aliases, optional `elements` and a one-based `group` index. A stone item resolves to `minecraft:block/stone`. Pass both cuboid and generated item models to `renderModel` for rotation in the HUD or world. Generated items use the texture outline to build side faces. Special renderer geometry is unavailable.
 
 ```lua
 local stack = require("player").inventory.getStack(0)
