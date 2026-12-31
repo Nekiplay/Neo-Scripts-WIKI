@@ -102,24 +102,6 @@ export default defineUserConfig({
               },
             ],
           },
-          {
-            text: "🐱 Catboost",
-            link: "/common/libs/catboost/index.html",
-            collapsible: true,
-            children: [
-              {
-                text: "Model",
-                link: "/common/libs/catboost/cat-boost-model/index.html",
-                collapsible: true,
-                children: [
-                  {
-                    text: "Predictions",
-                    link: "/common/libs/catboost/cat-boost-model/cat-boost-predictions.html",
-                  },
-                ],
-              },
-            ],
-          },
           { text: "🧵 Threads", link: "/common/libs/threads.html" },
           { text: "👥 Entities Registry", link: "/common/libs/entities.html" },
           { text: "🪣 Items Registry", link: "/common/libs/items.html" },
