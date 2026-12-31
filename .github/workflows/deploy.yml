@@ -28,15 +28,15 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Add wiki index page
-        run: cp ./index.html ./dist/index.html
       
       - name: Build VuePress site
         env:
           WIKI_OUT: ./dist
         run: npm run docs:build
 
+      - name: Add wiki index page
+        run: cp ./index.html ./dist/index.html
+      
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
