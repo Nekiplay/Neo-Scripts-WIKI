@@ -91,6 +91,17 @@ export default defineUserConfig({
               { text: "📝 Component", link: "/common/datatypes/component.html" },
             ],
           },
+          {
+            text: "🧠 Deep Java Learning (djl)",
+            link: "/common/libs/deep-java-learining-djl4.html",
+            collapsible: true,
+            children: [
+              {
+                text: "Examples",
+                link: "/common/libs/deep-java-learining-djl4/examples.html",
+              },
+            ],
+          },
           { text: "🧵 Threads", link: "/common/libs/threads.html" },
           { text: "👥 Entities Registry", link: "/common/libs/entities.html" },
           { text: "🪣 Items Registry", link: "/common/libs/items.html" },
