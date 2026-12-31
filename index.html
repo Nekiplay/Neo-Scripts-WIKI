@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Available Wikis</title>
+<title>Neo-Scripts WIKI</title>
 <style>
   body {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -41,7 +41,7 @@
 </style>
 </head>
 <body>
-  <h1>Available Wikis</h1>
+  <h1>Доступные вики</h1>
   <div id="status">Загрузка…</div>
   <ul id="list"></ul>
 
@@ -50,31 +50,39 @@
   const status = document.getElementById('status');
   const list   = document.getElementById('list');
 
-  // ── Автоопределение owner / repo ─────────────────────────────
-  // username.github.io/repo  →  owner=username, repo=repo
-  // username.github.io        →  owner=username, repo=username.github.io
+  // owner / repo из URL: nekiplay.github.io/Neo-Scripts-WIKI
   const owner = location.hostname.split('.')[0];
   const parts = location.pathname.split('/').filter(Boolean);
   const repo  = parts[0] || `${owner}.github.io`;
   const api   = `https://api.github.com/repos/${owner}/${repo}/contents`;
 
   try {
-    // 1. Получаем список элементов в корне репозитория
     const res = await fetch(api + '/');
     if (!res.ok) throw new Error(`GitHub API: ${res.status} ${res.statusText}`);
     const items = await res.json();
 
-    // 2. Оставляем только папки (игнорируем .github, .git и т.п.)
+    // Папки версий, игнорируем скрытые
     const dirs = items.filter(x => x.type === 'dir' && !x.name.startsWith('.'));
 
-    // 3. Для каждой папки проверяем наличие docs/index.html
-    //    через HEAD (не тратит лимиты GitHub API)
+    // Для каждой папки проверяем, где реально лежит index.html:
+    //   1) /<folder>/         (как в вашем примере — рабочая ссылка)
+    //   2) /<folder>/docs/    (запасной вариант)
     const checks = await Promise.all(dirs.map(async d => {
+      const folder = encodeURIComponent(d.name);
+
+      // Вариант 1 — index.html прямо в папке версии
       try {
-        const r = await fetch(`./${encodeURIComponent(d.name)}/docs/index.html`,
-                              { method: 'HEAD', cache: 'no-store' });
-        return r.ok ? d.name : null;
-      } catch { return null; }
+        const r = await fetch(`./${folder}/`, { method: 'HEAD', cache: 'no-store' });
+        if (r.ok) return { name: d.name, url: `./${folder}/` };
+      } catch {}
+
+      // Вариант 2 — index.html внутри docs/
+      try {
+        const r = await fetch(`./${folder}/docs/`, { method: 'HEAD', cache: 'no-store' });
+        if (r.ok) return { name: d.name, url: `./${folder}/docs/` };
+      } catch {}
+
+      return null;
     }));
 
     const wikis = checks.filter(Boolean);
@@ -84,25 +92,25 @@
       return;
     }
 
-    // 4. Сортируем по «версии» по убыванию: 26.2-26.4.1 > 26.2-26.4.0
+    // Сортировка по версии (по убыванию): 26.2-26.4.1 → 26.2-26.4.0 → 26.1.2 → ...
     wikis.sort((a, b) => {
       const parse = s => s.split(/[.\-_]/).map(n => parseInt(n, 10) || 0);
-      const pa = parse(a), pb = parse(b);
+      const pa = parse(a.name), pb = parse(b.name);
       const n = Math.max(pa.length, pb.length);
       for (let i = 0; i < n; i++) {
         const diff = (pb[i] || 0) - (pa[i] || 0);
         if (diff) return diff;
       }
-      return a.localeCompare(b);
+      return a.name.localeCompare(b.name);
     });
 
     status.remove();
 
-    wikis.forEach(name => {
+    wikis.forEach(w => {
       const li = document.createElement('li');
       const a  = document.createElement('a');
-      a.href = `./${encodeURIComponent(name)}/docs/`;
-      a.textContent = name;
+      a.href = w.url;
+      a.textContent = w.name;   // показываем только имя версии
       li.appendChild(a);
       list.appendChild(li);
     });
