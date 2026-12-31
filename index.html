@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,8 +41,8 @@
 </style>
 </head>
 <body>
-  <h1>Доступные вики</h1>
-  <div id="status">Загрузка…</div>
+  <h1>Available Wikis</h1>
+  <div id="status">Loading…</div>
   <ul id="list"></ul>
 
 <script>
@@ -50,51 +50,50 @@
   const status = document.getElementById('status');
   const list   = document.getElementById('list');
 
-  // owner / repo из URL: nekiplay.github.io/Neo-Scripts-WIKI
+  // owner / repo from URL: nekiplay.github.io/Neo-Scripts-WIKI
   const owner = location.hostname.split('.')[0];
   const parts = location.pathname.split('/').filter(Boolean);
   const repo  = parts[0] || `${owner}.github.io`;
   const api   = `https://api.github.com/repos/${owner}/${repo}/contents`;
 
+  // Checks the file exists in the repo itself (not on the deployed site)
+  async function repoFileExists(path) {
+    const r = await fetch(`${api}/${path}`, { cache: 'no-store' });
+    return r.ok;
+  }
+
   try {
+    // 1. List top-level entries of the repository
     const res = await fetch(api + '/');
     if (!res.ok) throw new Error(`GitHub API: ${res.status} ${res.statusText}`);
     const items = await res.json();
 
-    // Папки версий, игнорируем скрытые и служебные
+    // 2. Keep only version folders, skip hidden / service dirs
     const dirs = items.filter(x =>
       x.type === 'dir' &&
       !x.name.startsWith('.') &&
       x.name !== 'node_modules'
     );
 
-    // Проверяем наличие VuePress-конфига в docs/.vuepress/config.js
-    // через HEAD-запрос (не расходует лимит GitHub API)
+    // 3. For each folder check that docs/.vuepress/config.js exists in the repo
     const checks = await Promise.all(dirs.map(async d => {
       const folder = encodeURIComponent(d.name);
-      try {
-        const r = await fetch(
-          `./${folder}/docs/.vuepress/config.js`,
-          { method: 'HEAD', cache: 'no-store' }
-        );
-        if (r.ok) {
-          return {
-            name: d.name,
-            url:  `./${folder}/`   // рабочая ссылка без /docs/
-          };
-        }
-      } catch {}
-      return null;
+      const hasConfig = await repoFileExists(`${folder}/docs/.vuepress/config.js`);
+      if (!hasConfig) return null;
+      return {
+        name: d.name,
+        url:  `./${folder}/`   // deployed site URL for that wiki
+      };
     }));
 
     const wikis = checks.filter(Boolean);
 
     if (wikis.length === 0) {
-      status.textContent = 'Вики не найдены (нет docs/.vuepress/config.js).';
+      status.textContent = 'No wikis found (docs/.vuepress/config.js is missing).';
       return;
     }
 
-    // Сортировка по версии (по убыванию): 26.2-26.4.1 → 26.1.2 → 1.21.11 → ...
+    // 4. Sort by version descending: 26.2-26.4.1 → 26.1.2 → 1.21.11 → ...
     wikis.sort((a, b) => {
       const parse = s => s.split(/[.\-_]/).map(n => parseInt(n, 10) || 0);
       const pa = parse(a.name), pb = parse(b.name);
@@ -112,12 +111,12 @@
       const li = document.createElement('li');
       const a  = document.createElement('a');
       a.href = w.url;
-      a.textContent = w.name;   // показываем только имя версии
+      a.textContent = w.name;
       li.appendChild(a);
       list.appendChild(li);
     });
   } catch (e) {
-    status.textContent = `Ошибка: ${e.message}`;
+    status.textContent = `Error: ${e.message}`;
     status.classList.add('error');
     console.error(e);
   }
