@@ -61,38 +61,40 @@
     if (!res.ok) throw new Error(`GitHub API: ${res.status} ${res.statusText}`);
     const items = await res.json();
 
-    // Папки версий, игнорируем скрытые
-    const dirs = items.filter(x => x.type === 'dir' && !x.name.startsWith('.'));
+    // Папки версий, игнорируем скрытые и служебные
+    const dirs = items.filter(x =>
+      x.type === 'dir' &&
+      !x.name.startsWith('.') &&
+      x.name !== 'node_modules'
+    );
 
-    // Для каждой папки проверяем, где реально лежит index.html:
-    //   1) /<folder>/         (как в вашем примере — рабочая ссылка)
-    //   2) /<folder>/docs/    (запасной вариант)
+    // Проверяем наличие VuePress-конфига в docs/.vuepress/config.js
+    // через HEAD-запрос (не расходует лимит GitHub API)
     const checks = await Promise.all(dirs.map(async d => {
       const folder = encodeURIComponent(d.name);
-
-      // Вариант 1 — index.html прямо в папке версии
       try {
-        const r = await fetch(`./${folder}/`, { method: 'HEAD', cache: 'no-store' });
-        if (r.ok) return { name: d.name, url: `./${folder}/` };
+        const r = await fetch(
+          `./${folder}/docs/.vuepress/config.js`,
+          { method: 'HEAD', cache: 'no-store' }
+        );
+        if (r.ok) {
+          return {
+            name: d.name,
+            url:  `./${folder}/`   // рабочая ссылка без /docs/
+          };
+        }
       } catch {}
-
-      // Вариант 2 — index.html внутри docs/
-      try {
-        const r = await fetch(`./${folder}/docs/`, { method: 'HEAD', cache: 'no-store' });
-        if (r.ok) return { name: d.name, url: `./${folder}/docs/` };
-      } catch {}
-
       return null;
     }));
 
     const wikis = checks.filter(Boolean);
 
     if (wikis.length === 0) {
-      status.textContent = 'Вики не найдены.';
+      status.textContent = 'Вики не найдены (нет docs/.vuepress/config.js).';
       return;
     }
 
-    // Сортировка по версии (по убыванию): 26.2-26.4.1 → 26.2-26.4.0 → 26.1.2 → ...
+    // Сортировка по версии (по убыванию): 26.2-26.4.1 → 26.1.2 → 1.21.11 → ...
     wikis.sort((a, b) => {
       const parse = s => s.split(/[.\-_]/).map(n => parseInt(n, 10) || 0);
       const pa = parse(a.name), pb = parse(b.name);
