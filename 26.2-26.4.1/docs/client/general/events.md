@@ -870,3 +870,35 @@ end)
 ```
 
 Editing each existing part's `message` preserves its style. Private-use characters may include unrelated icons or spacing. Prefer a specific font ID where possible. `onHudTexture` exposes the resource ID, `alpha` and a temporary renderer for full-screen texture overlays such as equipped headgear and freezing. These hooks do not identify the originating resource pack or cover arbitrary shader output, world models or all GUI sprites. Use `unregisterHudText(callback)` and `unregisterHudTexture(callback)` to remove listeners.
+
+## First-person hands and swing animation
+
+Use `onHandRender` to change the first-person pose of a held item or bare arm. Each callback receives the displayed stack as `e.item` (nil when `e.empty`), the logical `hand` (`main` or `off`), physical `side` (`left` or `right`), `using` flag and `partialTick`. Minecraft normally skips an empty off hand. Returning false skips the whole draw for that hand, including any map it holds.
+
+```lua
+local function pose(e)
+    if e.using then return end
+    local side = e.side == "right" and 1 or -1
+    if e.empty then
+        local t = e.setSwingDuration(5)
+        e.swing = 0
+        local reach = math.sin(math.pi*t)
+        e.translate(-side*0.2*reach, 0.1*reach, -0.35*reach)
+    else
+        e.setSwingDuration(10)
+        e.translate(0.06*side, -0.04, 0)
+        e.rotate(0, 0, 8*side)
+        e.scale(0.95)
+    end
+end
+onHandRender(pose)
+-- unregisterHandRender(pose)
+```
+
+- `translate(x,y,z)` moves the pose right, up and toward the camera. Negative Z moves forward.
+- `rotate(pitch,yaw,roll)` appends XYZ rotations in degrees. `scale(s)` or `scale(x,y,z)` accepts finite nonzero factors. Transforms compose in call order and reset for each hand. Translate to the pivot, rotate and translate back to turn around the wrist.
+- `equip` is the writable lowering amount (0 raised, 1 lowered). `swing` is writable progress from 0 to 1.
+- Call `setSwingDuration(ticks)` each frame to retime the vanilla motion. It takes a positive number of game ticks (normally 20 per second), updates `swing` and returns the new progress. It returns 0 at rest. For a custom curve, keep the returned value and set `e.swing = 0` to suppress the vanilla swing.
+- Each hand uses its own clock. A new accepted swing restarts it. These visual changes leave attack cooldown, damage, third-person animation and server timing unchanged.
+
+Load `examples/client/aurora_swing.lua` for a mirrored diagonal slash with a held item and a shorter bare-handed punch.
