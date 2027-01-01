@@ -35,6 +35,26 @@ end)
 
 ## HUD visibility
 
+### Status effects
+
+Use `e.hide("effects")` to replace the entire vanilla HUD panel, or call `e.hideEffect(id)` for one effect per frame. An omitted namespace defaults to `minecraft`. This changes HUD rendering only. The effect remains active, and inventory icons are unaffected.
+
+```lua
+local player = require("player")
+onHudRender(function(e)
+    e.hideEffect("minecraft:speed")
+    for _, effect in ipairs(player.entity.active_effects or {}) do
+        if effect.type == "minecraft:speed" and effect.showIcon then
+            local r = e.renderer
+            r.renderSprite("minecraft:mob_effect/speed", 8, 8, 16, 16)
+            r.renderText(28, 12, effect.name .. " " .. (effect.amplifier + 1), 96, 235, 202, 255, true)
+        end
+    end
+end)
+```
+
+Aurora draws its own list. Set `local mutedEffects = { ["minecraft:night_vision"] = true }` in `examples/client/aurora_hud.lua` to omit that effect from the custom list.
+
 Use `e.heldItem` (a copy of the main-hand stack), `e.actionBar` (formatted text) and `e.actionBarTicks` (remaining ticks) for custom rendering. They are nil when absent and remain available when hidden. `e.firstPerson` reports the camera perspective. See `examples/client/custom_hud_labels.lua` for a custom icon and fading text.
 
 ```lua

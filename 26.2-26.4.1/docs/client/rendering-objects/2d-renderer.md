@@ -577,3 +577,7 @@ For a complete clickable input box using `register2DRenderer`, see [input-box.lu
 Draw a handle from `require("textures")` during a GUI callback. Destination dimensions use GUI pixels. The two UV corners are normalized from 0 to 1 and default to the full image. Returns false if the handle cannot resolve, has been released, or the destination size is invalid.
 
 For a player face, pass `textures.skin(profileName)` and the UVs `8/64, 8/64, 16/64, 16/64`. Draw the transparent hat separately with `40/64, 8/64, 48/64, 16/64`. See `examples/client/aurora_hud.lua`.
+
+## renderSprite(id, x, y, width, height)
+
+Draw a GUI atlas sprite from the active resource pack, for example `r.renderSprite("minecraft:mob_effect/speed", 8, 8, 16, 16)`. Use a sprite ID without a file extension. Returns false outside a drawing callback, for an invalid identifier or for nonpositive dimensions. An unknown sprite can show Minecraft's missing texture.
