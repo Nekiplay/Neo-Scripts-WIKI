@@ -4,6 +4,28 @@ icon: bell
 
 # Events
 
+## Boss bars, sidebar and player list
+
+Load `examples/client/aurora_hud.lua` in a world. It uses `require("player").getBossBar()` for progress, colors and segment counts. The sidebar panel shows the current objective. Hold the configured player-list key (normally Tab) to switch to a roster with skin heads and latency.
+
+Inside `onHudRender`, call `e.getSidebar()` to read the active team sidebar or the general sidebar. The result is nil without an objective. Its `title` and up to 15 sorted `rows` use the server's formatting. Each row has `name` and `score` strings. A hidden number produces an empty score.
+
+`e.getTabPlayers()` returns nil unless the list key is down and no screen is open. Each entry has a formatted `name`, `latency` in milliseconds and `drawHead(x, y, size)`. Draw during the callback. Size defaults to 10 GUI pixels and is clamped to 1–128. The head includes the hat layer if visible.
+
+```lua
+onHudRender(function(e)
+    local players = e.getTabPlayers()
+    if not players or #players == 0 then return end
+    e.hide("tab")
+    for i, p in ipairs(players) do
+        local x = 8 + math.floor((i-1)/20)*130
+        local y = 8 + ((i-1)%20)*11
+        p.drawHead(x, y, 9)
+        e.renderer.renderText(x+12, y, p.name, 240, 248, 255, 255, true)
+    end
+end)
+```
+
 ## HUD visibility
 
 Use `e.heldItem` (a copy of the main-hand stack), `e.actionBar` (formatted text) and `e.actionBarTicks` (remaining ticks) for custom rendering. They are nil when absent and remain available when hidden. `e.firstPerson` reports the camera perspective. See `examples/client/custom_hud_labels.lua` for a custom icon and fading text.
