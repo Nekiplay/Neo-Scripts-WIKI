@@ -6,6 +6,8 @@ icon: bell
 
 ## HUD visibility
 
+Call `e.pinItemName(70)` inside `onHudRender` to keep the main-hand name visible above a custom HUD. The argument sets the distance in GUI pixels from the bottom to the top of the last line (default 70). Long names wrap upward and the action bar moves above them. An empty hand restores normal spacing. Hiding `itemname` or `all` overrides pinning.
+
 Use `onHudRender` to draw before the vanilla HUD. Each `e.hide` applies for one frame. Requests from all scripts combine. Stop calling it to restore an element.
 
 ```lua
