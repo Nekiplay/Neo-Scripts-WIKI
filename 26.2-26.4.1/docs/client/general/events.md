@@ -12,6 +12,9 @@ Use `registerScreenRender(callback)` or `onScreenRender(callback)` to run a clie
 
 | Field | Meaning |
 | --- | --- |
+| `event.renderer` | 2D renderer for this callback only |
+| `event.mouseX`, `event.mouseY` | Cursor position in GUI coordinates |
+| `event.isCurrent()` | Whether this exact screen is still open. Save the function to guard later mouse input. |
 | `event.screen` | Simple class name such as `InventoryScreen`, `PauseScreen` or `ContainerScreen` |
 | `event.className` | Fully qualified screen class name |
 | `event.title` | Plain text title in the client language, including custom chest names |
@@ -41,6 +44,42 @@ registerScreenRender(beforeScreen)
 ```
 
 Set `hideInventory` to `true` for both player inventories or `hideAllContainers` for every container. Set any entry in `hiddenScreens` to `true` to hide that screen. You can also add non-container screens such as `PauseScreen` or `ChatScreen`. Remove the handler with `unregisterScreenRender(beforeScreen)`. The aliases `registerScreenRenderCallback` and `unregisterScreenRenderCallback` are also available.
+
+### Custom inventory
+
+Load [aurora_inventory.lua](../examples/aurora_inventory.lua) as a client script and press E in survival. The script draws all 46 menu slots, including equipment, crafting and offhand. Each mouse press and release is handled by Lua through `registerMouseButtonEvent`. Return `false` on both edges to consume the click.
+
+Drag with the left button for a full stack or the right button for half. A single click picks up a stack. Click a destination to place it or right-click to place one item. Releasing outside the grid attempts to return the stack to its source. Crafting output stays on the cursor. The server validates transfers through `player.inventory.leftClick` and `rightClick`. Use `getStackFromContainer` for menu indices and `carriedItem` for the cursor.
+
+## Hotbar rendering
+
+`registerHotbarRender` runs before Minecraft draws the item bar, including its offhand slot and hotbar attack indicator. Return `false` to skip this pass. Health, food and experience remain available. Use `event.renderer` only during the callback. `event.selected` is the active slot from 0 to 8.
+
+```lua
+local function hideBar(event)
+    return false
+end
+registerHotbarRender(hideBar)
+-- unregisterHotbarRender(hideBar)
+```
+
+Load [aurora_hotbar.lua](../examples/aurora_hotbar.lua) on its own to draw a custom hotbar. Hold V to preview the backpack.
+
+## Scoreboard sidebar lines
+
+`registerScoreboardLine` runs for each visible sidebar row, numbered from 1 at the top. Return a string or assign `line.text` to replace the displayed label. Unchanged labels retain their styling. Replacement labels use plain text. The numeric score and server data stay intact.
+
+```lua
+-- Load on a server with a sidebar. The first row gets a prefix and
+-- "Coins" becomes "Balance". Unload the script to restore the original text.
+registerScoreboardLine(function(line)
+    local text = line.text:gsub("Coins", "Balance")
+    if line.index == 1 then return "> " .. text end
+    return text
+end)
+```
+
+Use `unregisterScoreboardLine(callback)` to remove a handler. Both events support the usual `onHotbarRender` and `onScoreboardLine` aliases and the registration and removal forms ending in `Callback`.
 
 ## Book events
 
@@ -452,7 +491,15 @@ Registration aliases include `registerSignSubmit`, `registerSignUpdateCallback` 
 
 See [client container events](../player-objects/player/containers.md#cancellable-events) for cancellable local clicks, item moves, drops, renames, anvil results and book enchantments.
 
-Registers a slot click event.
+Return `false` to cancel a slot action before Minecraft processes it. On ordinary screens the event contains `slot`, `button` and `clickType`. This includes keyboard actions routed through the screen. Direct calls to `player.inventory.leftClick` and `rightClick` bypass the screen event.
+
+When replacing an inventory, save `event.isCurrent` from `registerScreenRender` as `active` and block the original slots only while that screen is open.
+
+```lua
+registerSlotClick(function()
+    if active and active() then return false end
+end)
+```
 
 **Parameters:**
 * `function` (function (table)).
