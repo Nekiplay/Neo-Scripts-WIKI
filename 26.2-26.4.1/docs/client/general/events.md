@@ -4,6 +4,44 @@ icon: bell
 
 # Events
 
+## Screen rendering
+
+Use `registerScreenRender(callback)` or `onScreenRender(callback)` to run a client handler before Minecraft draws a screen each frame. Return `false` or `{cancel = true}` to skip the screen, its background, tooltips and script buttons for that frame. Returning nothing allows normal rendering unless another handler cancels it.
+
+**The screen stays open and can still receive input.** Press Esc to close a hidden chest. This event does not control the in-game HUD.
+
+| Field | Meaning |
+| --- | --- |
+| `event.screen` | Simple class name such as `InventoryScreen`, `PauseScreen` or `ContainerScreen` |
+| `event.className` | Fully qualified screen class name |
+| `event.title` | Plain text title in the client language, including custom chest names |
+| `event.container` | True for inventory and container screens |
+| `event.inventory` | True for the player inventory in survival and creative modes |
+| `event.chest` | True for chest menus, including double chests and server menus backed by `ChestMenu` |
+
+```lua
+-- Load as a client script. Rename a chest to Hidden Shop in an anvil,
+-- place it and open it. Its screen stays invisible until you close it with Esc.
+-- Other chests remain visible. Input still works, so avoid clicking hidden slots.
+-- Enable individual rules below to hide other interfaces.
+local hideInventory = false
+local hideAllContainers = false
+local hiddenScreens = { CraftingScreen = false, FurnaceScreen = false, AnvilScreen = false }
+
+local function beforeScreen(event)
+    if hideInventory and event.inventory then return false end
+    if hideAllContainers and event.container then return false end
+    if hiddenScreens[event.screen] then return false end
+    if event.chest and event.title == "Hidden Shop" then
+        return false
+    end
+end
+
+registerScreenRender(beforeScreen)
+```
+
+Set `hideInventory` to `true` for both player inventories or `hideAllContainers` for every container. Set any entry in `hiddenScreens` to `true` to hide that screen. You can also add non-container screens such as `PauseScreen` or `ChatScreen`. Remove the handler with `unregisterScreenRender(beforeScreen)`. The aliases `registerScreenRenderCallback` and `unregisterScreenRenderCallback` are also available.
+
 ## Book events
 
 | Handler | When it runs |
