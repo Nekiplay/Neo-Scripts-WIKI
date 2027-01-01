@@ -271,6 +271,18 @@ local stone = creator.createItemStackFromIdentifier("minecraft:stone")
 player.inventory.setItemInContainer(0, stone)
 ```
 
+## Distributing the cursor stack
+
+`player.inventory.canDistribute(slot)` checks whether a menu slot accepts the carried item. `player.inventory.distribute(slots, button)` sends one quick craft gesture. Use zero-based menu indices in visit order. Button 0 (default) divides the stack evenly. Button 1 places one item in each destination. Excess items remain on the cursor. Duplicate and incompatible destinations are ignored. The function returns true when the gesture is sent. The server validates the result. Creative inventory and local Lua menus are excluded.
+
+```lua
+local inv = require("player").inventory
+-- With items already held on the cursor in the survival inventory:
+if inv.canDistribute(9) then inv.distribute({9, 10, 11}, 0) end
+```
+
+See [Aurora](../../examples/aurora_inventory.lua) for mouse handling and Shift + left click.
+
 ## `leftClick(slot)`
 
 Returns true if successfully.

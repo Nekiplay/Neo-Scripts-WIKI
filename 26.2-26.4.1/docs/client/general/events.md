@@ -4,6 +4,56 @@ icon: bell
 
 # Events
 
+## HUD visibility
+
+Use `onHudRender` to draw before the vanilla HUD. Each `e.hide` applies for one frame. Requests from all scripts combine. Stop calling it to restore an element.
+
+```lua
+onHudRender(function(e)
+    e.hide("jumpbar") -- Horse jump charge
+    e.hide("locator")
+    e.hide("xpbar") -- Includes the level number
+    e.renderer.renderText(8, 8, "LV " .. e.level, 96, 235, 202, 255, true)
+end)
+```
+
+Use `e.hide("all")` for every supported element. Other mods may draw independently.
+
+* Player and mounts — `health`, `hunger`, `armor`, `air`, `mount` (mount health), `jumpbar`, `effects`
+* Bars — `hotbar`, `xpbar`, `xplevel` (number only), `locator`, `bossbar`, `spectator`
+* Information — `scoreboard`, `tab`, `chat`, `title`, `actionbar`, `itemname`, `crosshair`, `debug`, `subtitles`, `saving`, `demo`
+* Overlays — `camera` (group), `textures`, `spyglass`, `vignette`, `portal`, `confusion`, `sleep`
+
+Read `health`, `maxHealth`, `absorption`, `hunger`, `armor`, `xp` (0–1) and `level` on the event. Use `renderer` only inside the callback. See `examples/client/aurora_hud.lua` for custom bars. Remove a callback with `unregisterHudRender(callback)`.
+
+## Keybind presses
+
+`onKeybindPress(callback)` and `registerKeybindPress(callback)` match the current Minecraft controls on keyboard or mouse press. They work with screens open and follow rebinding. Releases and auto-repeat do not fire the event. Return `false` or `{cancel = true}` to consume the press before Minecraft handles it. If several bindings share an input, all matching callbacks run and cancellation applies to the whole press.
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Binding ID such as `key.drop`, `key.inventory` or `key.jump` |
+| `key` | Localized label of the assigned key or button |
+| `mouse` | True for mouse buttons |
+| `ctrl`, `shift`, `alt` | Modifier states |
+| `mouseX`, `mouseY` | GUI cursor coordinates |
+| `screen` | Simple screen class name or nil during gameplay |
+
+```lua
+-- Load in a world. Press the bound Drop key (default Q) with no GUI open.
+-- The console shows the binding and the item stays in your hand.
+local function preventDrop(e)
+    if e.name == "key.drop" and not e.screen then
+        print("Blocked " .. e.name .. " (" .. e.key .. ")")
+        return false
+    end
+end
+onKeybindPress(preventDrop)
+-- unregisterKeybindPress(preventDrop)
+```
+
+Remove a handler with `unregisterKeybindPress(callback)`. The registration and removal forms ending in `Callback` are also available.
+
 ## Screen rendering
 
 Use `registerScreenRender(callback)` or `onScreenRender(callback)` to run a client handler before Minecraft draws a screen each frame. Return `false` or `{cancel = true}` to skip the screen, its background, tooltips and script buttons for that frame. Returning nothing allows normal rendering unless another handler cancels it.
@@ -49,7 +99,7 @@ Set `hideInventory` to `true` for both player inventories or `hideAllContainers`
 
 Load [aurora_inventory.lua](../examples/aurora_inventory.lua) as a client script and press E in survival. The script draws all 46 menu slots, including equipment, crafting and offhand. Each mouse press and release is handled by Lua through `registerMouseButtonEvent`. Return `false` on both edges to consume the click.
 
-Drag with the left button for a full stack or the right button for half. A single click picks up a stack. Click a destination to place it or right-click to place one item. Releasing outside the grid attempts to return the stack to its source. Crafting output stays on the cursor. The server validates transfers through `player.inventory.leftClick` and `rightClick`. Use `getStackFromContainer` for menu indices and `carriedItem` for the cursor.
+Drag with the left button for a full stack or the right button for half. Shift + left click uses Minecraft quick move between the backpack and hotbar. Equipment may go to empty equipment slots. With a stack already on the cursor, hold the left button and sweep across slots to split evenly, or hold the right button to place one per slot. Release to commit. Hover an item to see its styled tooltip. A single click picks up a stack. Click a destination to place it or right-click to place one item. Press the Drop binding (default **Q**) to drop one item, or hold **Ctrl** with it to drop the stack. Items on the cursor take priority over the hovered slot. With items on the cursor, click outside the panel to drop the stack with the left button or one item with the right button. Clicking a gap inside the panel never drops items. If you pick up a stack and release the same drag outside the grid, Aurora tries to return it to its source. Crafting output stays on the cursor. The server validates transfers through `player.inventory.leftClick` and `rightClick`. Use `getStackFromContainer` for menu indices and `carriedItem` for the cursor.
 
 ## Hotbar rendering
 

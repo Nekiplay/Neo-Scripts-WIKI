@@ -162,6 +162,50 @@ Draws a line between two screen points. thickness defaults to 1.
 
 Draws a filled polygon. This method takes one options table. Its points field is an array of point tables with x and y fields. At least three points are required.
 
+## renderTooltip(x, y, content, style)
+
+Pass an item stack to preserve Minecraft tooltip colors, enchantments and lore, or a list of strings to draw your own lines. The optional style accepts ARGB colors and a maximum text width in GUI pixels. The tooltip wraps and stays within the screen. Excess rows end in an ellipsis. Returns true if drawn.
+
+```lua
+register2DRenderer(function(r)
+    r.renderTooltip(40, 60, {"Backpack", "27 slots"}, {
+        accent = 0xFF60EBD0, background = 0xFF101929, border = 0xFF486582, maxWidth = 220
+    })
+end)
+```
+
+### Drawing your own tooltip
+
+The default tooltip shows an item preview when passed a stack. Set `showItem = false` to omit it. Set `style.draw` to replace the entire layout. The callback draws on a new GUI layer. It controls positioning, background, preview, text and clipping.
+
+The callback receives the original anchor `x` and `y`, recommended `lineHeight` and wrapped `lines`. Each row has plain `text`, pixel `width` and a 1-based `sourceIndex` for the original line. Call `row.draw(x, y, shadow)` inside the callback to preserve formatting. You may instead draw your own text or skip any row.
+
+```lua
+-- Load this client script and put an item in hotbar slot 1.
+-- The card in the upper left is drawn entirely by the callback.
+local inventory = require("player").inventory
+register2DRenderer(function(r)
+    local stack = inventory.getStack(0)
+    if not stack then return end
+    r.renderTooltip(10, 10, stack, {
+        maxWidth = 144,
+        draw = function(t)
+            local x, y = t.x, t.y
+            local n = math.min(#t.lines, 5)
+            local h = math.max(44, 14 + n*t.lineHeight)
+            r.renderRect(x, y, 196, h, 12, 21, 37, 245)
+            r.renderRect(x, y, 2, h, 90, 237, 199, 255)
+            r.renderItemStack(x+7, y+6, stack, 2, nil, false)
+            for i=1,n do
+                t.lines[i].draw(x+44, y+7+(i-1)*t.lineHeight, i == 1)
+            end
+        end
+    })
+end)
+```
+
+See [Aurora](../examples/aurora_inventory.lua) for a rotating preview using `stack.models` and `renderModel`, with `renderItemStack` as a fallback.
+
 ## renderItemStack(x, y, itemStack, scale, owner, decorations, shader)
 
 Draws an ItemStack or LuaItemStack at screen coordinates. scale defaults to 1. owner is an optional living entity and decorations defaults to false.
