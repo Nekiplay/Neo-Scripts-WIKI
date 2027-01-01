@@ -10,9 +10,10 @@ Load `examples/client/aurora_hud.lua` in a world. It uses `require("player").get
 
 Inside `onHudRender`, call `e.getSidebar()` to read the active team sidebar or the general sidebar. The result is nil without an objective. Its `title` and up to 15 sorted `rows` use the server's formatting. Each row has `name` and `score` strings. A hidden number produces an empty score.
 
-`e.getTabPlayers()` returns nil unless the list key is down and no screen is open. Each entry has a formatted `name`, `latency` in milliseconds and `drawHead(x, y, size)`. Draw during the callback. Size defaults to 10 GUI pixels and is clamped to 1–128. The head includes the hat layer if visible.
+`e.getTabPlayers()` returns nil unless the list key is down and no screen is open. Use `name` for the formatted label, `profileName` for skin lookup, `showHat` for the outer layer and `latency` for ping in milliseconds. Aurora draws both layers in Lua.
 
 ```lua
+local textures = require("textures")
 onHudRender(function(e)
     local players = e.getTabPlayers()
     if not players or #players == 0 then return end
@@ -20,7 +21,13 @@ onHudRender(function(e)
     for i, p in ipairs(players) do
         local x = 8 + math.floor((i-1)/20)*130
         local y = 8 + ((i-1)%20)*11
-        p.drawHead(x, y, 9)
+        local skin = textures.skin(p.profileName)
+        if skin then
+            e.renderer.renderTexture(skin, x, y, 9, 9, 8/64, 8/64, 16/64, 16/64)
+            if p.showHat then
+                e.renderer.renderTexture(skin, x, y, 9, 9, 40/64, 8/64, 48/64, 16/64)
+            end
+        end
         e.renderer.renderText(x+12, y, p.name, 240, 248, 255, 255, true)
     end
 end)

@@ -571,3 +571,9 @@ ctx.renderNgonFilled(100, 80, 45, 6, 30, 90, 190, 255, 180)
 ```
 
 For a complete clickable input box using `register2DRenderer`, see [input-box.lua](../examples/input-box.lua).
+
+## renderTexture(texture, x, y, width, height, u0, v0, u1, v1)
+
+Draw a handle from `require("textures")` during a GUI callback. Destination dimensions use GUI pixels. The two UV corners are normalized from 0 to 1 and default to the full image. Returns false if the handle cannot resolve, has been released, or the destination size is invalid.
+
+For a player face, pass `textures.skin(profileName)` and the UVs `8/64, 8/64, 16/64, 16/64`. Draw the transparent hat separately with `40/64, 8/64, 48/64, 16/64`. See `examples/client/aurora_hud.lua`.
