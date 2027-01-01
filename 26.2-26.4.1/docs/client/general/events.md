@@ -794,3 +794,30 @@ registerMouseButtonEvent(function(button, action)
 end)
 ```
 For a complete input field using 2D rendering, keyboard input, and mouse focus, see [input-box.lua](../examples/input-box.lua).
+
+## Resource pack HUD overlays
+
+Run `examples/client/server_hud.lua` to log each source and font or overlay texture once. Set `stripIcons = false` for diagnosis without stripping icons. Temporarily disable scripts that hide the relevant vanilla layer or redraw the raw `onHudRender` action bar.
+
+`onHudText` runs at draw time for `actionbar`, `title`, `subtitle`, `bossbar` names and `scoreboard` sidebar text. A resource pack can position a font glyph far from its normal label. Read `e.message` for the whole unformatted string. Return a string for a plain replacement or false to suppress the text. Boss bars and sidebar backgrounds remain visible. Use `onHudRender` to hide entire layers.
+
+```lua
+onHudText(function(e)
+    for _, part in ipairs(e.parts) do
+        if part.font == "example:map" then
+            part.message = ""
+        elseif e.source == "actionbar" and part.privateUse then
+            part.message = part.withoutPrivateUse
+        end
+    end
+end)
+
+onHudTexture(function(e)
+    if e.id == "example:textures/misc/map.png" then
+        e.renderer.renderText(8, 8, "Custom map", 95, 235, 205, 255, true)
+        return false
+    end
+end)
+```
+
+Editing each existing part's `message` preserves its style. Private-use characters may include unrelated icons or spacing. Prefer a specific font ID where possible. `onHudTexture` exposes the resource ID, `alpha` and a temporary renderer for full-screen texture overlays such as equipped headgear and freezing. These hooks do not identify the originating resource pack or cover arbitrary shader output, world models or all GUI sprites. Use `unregisterHudText(callback)` and `unregisterHudTexture(callback)` to remove listeners.
