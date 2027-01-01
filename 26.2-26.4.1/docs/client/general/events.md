@@ -6,6 +6,19 @@ icon: bell
 
 ## HUD visibility
 
+Use `e.heldItem` (a copy of the main-hand stack), `e.actionBar` (formatted text) and `e.actionBarTicks` (remaining ticks) for custom rendering. They are nil when absent and remain available when hidden. `e.firstPerson` reports the camera perspective. See `examples/client/custom_hud_labels.lua` for a custom icon and fading text.
+
+```lua
+onHudRender(function(e)
+    e.hide("itemname")
+    e.hide("actionbar")
+    local r = e.renderer
+    if e.heldItem then r.renderItemStack(8, 8, e.heldItem, 1, nil, false) end
+    if e.actionBar then r.renderText(8, 30, e.actionBar, 255, 255, 255, 255, true) end
+end)
+```
+
+
 Call `e.pinItemName(70)` inside `onHudRender` to keep the main-hand name visible above a custom HUD. The argument sets the distance in GUI pixels from the bottom to the top of the last line (default 70). Long names wrap upward and the action bar moves above them. An empty hand restores normal spacing. Hiding `itemname` or `all` overrides pinning.
 
 Use `onHudRender` to draw before the vanilla HUD. Each `e.hide` applies for one frame. Requests from all scripts combine. Stop calling it to restore an element.
