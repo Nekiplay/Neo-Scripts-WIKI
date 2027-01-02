@@ -451,3 +451,9 @@ Open player inventory
 local player = require("player")
 player.inventory.openInventory()
 ```
+
+## Swap with a hotbar slot
+
+`player.inventory.swapHotbar(slot, index)` sends a single Minecraft swap action. The first argument is the menu slot, and the second is a zero-based hotbar index (0–8). For example, `player.inventory.swapHotbar(9, 0)` exchanges the first backpack slot with hotbar slot 1 in survival. An occupied hotbar slot swaps its contents back into the source when allowed by Minecraft.
+
+The cursor must be empty and a matching container screen must be open. Creative inventory and local script menus are excluded. The return value reports whether the action was sent, not server acceptance. In [Aurora](../../examples/aurora_inventory.lua), hover a slot and press its target hotbar binding (default 1–9).
