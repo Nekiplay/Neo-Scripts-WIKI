@@ -40,6 +40,8 @@ if stack then
 end
 ```
 
+`item.display_name` returns the formatted hover name. It omits Minecraft's chat brackets and preserves brackets typed into the name. Use `renderer.renderTooltip(x, y, item)` for the styled item tooltip.
+
 ## Variables
 
 **count** (_number_)

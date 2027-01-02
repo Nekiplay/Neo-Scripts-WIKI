@@ -4,6 +4,17 @@ icon: user-alien
 
 # Player
 
+## Oxygen
+
+`player.getOxygen()` returns remaining air in ticks, with a minimum of zero. `player.getMaxOxygen()` returns the current capacity (usually 300 ticks). Both return zero without a player.
+
+```lua
+local player = require("player")
+local capacity = player.getMaxOxygen()
+if capacity > 0 then print(player.getOxygen() / capacity) end
+```
+
+
 ## Opening and reading books
 
 `player.openBook(book)` opens a read-only book without giving the player an item. Pass a written book item, a string, a list of pages, or a table containing `title`, `author` and `pages`. Pages accept strings, `LuaComponent` and `LuaComponentBuilder`.

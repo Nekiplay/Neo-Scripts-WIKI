@@ -4,6 +4,120 @@ icon: bell
 
 # Events
 
+## Boss bars, sidebar and player list
+
+Load `examples/client/aurora_hud.lua` in a world. It uses `require("player").getBossBar()` for progress, colors and segment counts. The sidebar panel shows the current objective. Hold the configured player-list key (normally Tab) to switch to a roster with skin heads and latency.
+
+Inside `onHudRender`, call `e.getSidebar()` to read the active team sidebar or the general sidebar. The result is nil without an objective. Its `title` and up to 15 sorted `rows` use the server's formatting. Each row has `name` and `score` strings. A hidden number produces an empty score.
+
+`e.getTabPlayers()` returns nil unless the list key is down and no screen is open. Use `name` for the formatted label, `profileName` for skin lookup, `showHat` for the outer layer and `latency` for ping in milliseconds. Aurora draws both layers in Lua.
+
+```lua
+local textures = require("textures")
+onHudRender(function(e)
+    local players = e.getTabPlayers()
+    if not players or #players == 0 then return end
+    e.hide("tab")
+    for i, p in ipairs(players) do
+        local x = 8 + math.floor((i-1)/20)*130
+        local y = 8 + ((i-1)%20)*11
+        local skin = textures.skin(p.profileName)
+        if skin then
+            e.renderer.renderTexture(skin, x, y, 9, 9, 8/64, 8/64, 16/64, 16/64)
+            if p.showHat then
+                e.renderer.renderTexture(skin, x, y, 9, 9, 40/64, 8/64, 48/64, 16/64)
+            end
+        end
+        e.renderer.renderText(x+12, y, p.name, 240, 248, 255, 255, true)
+    end
+end)
+```
+
+## HUD visibility
+
+### Status effects
+
+Use `e.hide("effects")` to replace the entire vanilla HUD panel, or call `e.hideEffect(id)` for one effect per frame. An omitted namespace defaults to `minecraft`. This changes HUD rendering only. The effect remains active, and inventory icons are unaffected.
+
+```lua
+local player = require("player")
+onHudRender(function(e)
+    e.hideEffect("minecraft:speed")
+    for _, effect in ipairs(player.entity.active_effects or {}) do
+        if effect.type == "minecraft:speed" and effect.showIcon then
+            local r = e.renderer
+            r.renderSprite("minecraft:mob_effect/speed", 8, 8, 16, 16)
+            r.renderText(28, 12, effect.name .. " " .. (effect.amplifier + 1), 96, 235, 202, 255, true)
+        end
+    end
+end)
+```
+
+Aurora draws its own list. Set `local mutedEffects = { ["minecraft:night_vision"] = true }` in `examples/client/aurora_hud.lua` to omit that effect from the custom list.
+
+Use `e.heldItem` (a copy of the main-hand stack), `e.actionBar` (formatted text) and `e.actionBarTicks` (remaining ticks) for custom rendering. They are nil when absent and remain available when hidden. `e.firstPerson` reports the camera perspective. See `examples/client/custom_hud_labels.lua` for a custom icon and fading text.
+
+```lua
+onHudRender(function(e)
+    e.hide("itemname")
+    e.hide("actionbar")
+    local r = e.renderer
+    if e.heldItem then r.renderItemStack(8, 8, e.heldItem, 1, nil, false) end
+    if e.actionBar then r.renderText(8, 30, e.actionBar, 255, 255, 255, 255, true) end
+end)
+```
+
+
+Call `e.pinItemName(70)` inside `onHudRender` to keep the main-hand name visible above a custom HUD. The argument sets the distance in GUI pixels from the bottom to the top of the last line (default 70). Long names wrap upward and the action bar moves above them. An empty hand restores normal spacing. Hiding `itemname` or `all` overrides pinning.
+
+Use `onHudRender` to draw before the vanilla HUD. Each `e.hide` applies for one frame. Requests from all scripts combine. Stop calling it to restore an element.
+
+```lua
+onHudRender(function(e)
+    e.hide("jumpbar") -- Horse jump charge
+    e.hide("locator")
+    e.hide("xpbar") -- Includes the level number
+    e.renderer.renderText(8, 8, "LV " .. e.level, 96, 235, 202, 255, true)
+end)
+```
+
+Use `e.hide("all")` for every supported element. Other mods may draw independently.
+
+* Player and mounts — `health`, `hunger`, `armor`, `air`, `mount` (mount health), `jumpbar`, `effects`
+* Bars — `hotbar`, `xpbar`, `xplevel` (number only), `locator`, `bossbar`, `spectator`
+* Information — `scoreboard`, `tab`, `chat`, `title`, `actionbar`, `itemname`, `crosshair`, `debug`, `subtitles`, `saving`, `demo`
+* Overlays — `camera` (group), `textures`, `spyglass`, `vignette`, `portal`, `confusion`, `sleep`
+
+Read `health`, `maxHealth`, `absorption`, `hunger`, `armor`, `xp` (0–1) and `level` on the event. Use `renderer` only inside the callback. See `examples/client/aurora_hud.lua` for custom bars. Remove a callback with `unregisterHudRender(callback)`.
+
+## Keybind presses
+
+`onKeybindPress(callback)` and `registerKeybindPress(callback)` match the current Minecraft controls on keyboard or mouse press. They work with screens open and follow rebinding. Releases and auto-repeat do not fire the event. Return `false` or `{cancel = true}` to consume the press before Minecraft handles it. If several bindings share an input, all matching callbacks run and cancellation applies to the whole press.
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Binding ID such as `key.drop`, `key.inventory` or `key.jump` |
+| `key` | Localized label of the assigned key or button |
+| `mouse` | True for mouse buttons |
+| `ctrl`, `shift`, `alt` | Modifier states |
+| `mouseX`, `mouseY` | GUI cursor coordinates |
+| `screen` | Simple screen class name or nil during gameplay |
+
+```lua
+-- Load in a world. Press the bound Drop key (default Q) with no GUI open.
+-- The console shows the binding and the item stays in your hand.
+local function preventDrop(e)
+    if e.name == "key.drop" and not e.screen then
+        print("Blocked " .. e.name .. " (" .. e.key .. ")")
+        return false
+    end
+end
+onKeybindPress(preventDrop)
+-- unregisterKeybindPress(preventDrop)
+```
+
+Remove a handler with `unregisterKeybindPress(callback)`. The registration and removal forms ending in `Callback` are also available.
+
 ## Screen rendering
 
 Use `registerScreenRender(callback)` or `onScreenRender(callback)` to run a client handler before Minecraft draws a screen each frame. Return `false` or `{cancel = true}` to skip the screen, its background, tooltips and script buttons for that frame. Returning nothing allows normal rendering unless another handler cancels it.
@@ -12,6 +126,9 @@ Use `registerScreenRender(callback)` or `onScreenRender(callback)` to run a clie
 
 | Field | Meaning |
 | --- | --- |
+| `event.renderer` | 2D renderer for this callback only |
+| `event.mouseX`, `event.mouseY` | Cursor position in GUI coordinates |
+| `event.isCurrent()` | Whether this exact screen is still open. Save the function to guard later mouse input. |
 | `event.screen` | Simple class name such as `InventoryScreen`, `PauseScreen` or `ContainerScreen` |
 | `event.className` | Fully qualified screen class name |
 | `event.title` | Plain text title in the client language, including custom chest names |
@@ -41,6 +158,42 @@ registerScreenRender(beforeScreen)
 ```
 
 Set `hideInventory` to `true` for both player inventories or `hideAllContainers` for every container. Set any entry in `hiddenScreens` to `true` to hide that screen. You can also add non-container screens such as `PauseScreen` or `ChatScreen`. Remove the handler with `unregisterScreenRender(beforeScreen)`. The aliases `registerScreenRenderCallback` and `unregisterScreenRenderCallback` are also available.
+
+### Custom inventory
+
+Load [aurora_inventory.lua](../examples/aurora_inventory.lua) as a client script and press E in survival. The script draws all 46 menu slots, including equipment, crafting and offhand. Each mouse press and release is handled by Lua through `registerMouseButtonEvent`. Return `false` on both edges to consume the click.
+
+Drag with the left button for a full stack or the right button for half. Shift + left click uses Minecraft quick move between the backpack and hotbar. Equipment may go to empty equipment slots. With a stack already on the cursor, hold the left button and sweep across slots to split evenly, or hold the right button to place one per slot. Release to commit. Hover an item to see its styled tooltip. A single click picks up a stack. Click a destination to place it or right-click to place one item. Press the Drop binding (default **Q**) to drop one item, or hold **Ctrl** with it to drop the stack. Items on the cursor take priority over the hovered slot. With items on the cursor, click outside the panel to drop the stack with the left button or one item with the right button. Clicking a gap inside the panel never drops items. If you pick up a stack and release the same drag outside the grid, Aurora tries to return it to its source. Crafting output stays on the cursor. The server validates transfers through `player.inventory.leftClick` and `rightClick`. Use `getStackFromContainer` for menu indices and `carriedItem` for the cursor.
+
+## Hotbar rendering
+
+`registerHotbarRender` runs before Minecraft draws the item bar, including its offhand slot and hotbar attack indicator. Return `false` to skip this pass. Health, food and experience remain available. Use `event.renderer` only during the callback. `event.selected` is the active slot from 0 to 8.
+
+```lua
+local function hideBar(event)
+    return false
+end
+registerHotbarRender(hideBar)
+-- unregisterHotbarRender(hideBar)
+```
+
+Load [aurora_hotbar.lua](../examples/aurora_hotbar.lua) on its own to draw a custom hotbar. Hold V to preview the backpack.
+
+## Scoreboard sidebar lines
+
+`registerScoreboardLine` runs for each visible sidebar row, numbered from 1 at the top. Return a string or assign `line.text` to replace the displayed label. Unchanged labels retain their styling. Replacement labels use plain text. The numeric score and server data stay intact.
+
+```lua
+-- Load on a server with a sidebar. The first row gets a prefix and
+-- "Coins" becomes "Balance". Unload the script to restore the original text.
+registerScoreboardLine(function(line)
+    local text = line.text:gsub("Coins", "Balance")
+    if line.index == 1 then return "> " .. text end
+    return text
+end)
+```
+
+Use `unregisterScoreboardLine(callback)` to remove a handler. Both events support the usual `onHotbarRender` and `onScoreboardLine` aliases and the registration and removal forms ending in `Callback`.
 
 ## Book events
 
@@ -452,7 +605,15 @@ Registration aliases include `registerSignSubmit`, `registerSignUpdateCallback` 
 
 See [client container events](../player-objects/player/containers.md#cancellable-events) for cancellable local clicks, item moves, drops, renames, anvil results and book enchantments.
 
-Registers a slot click event.
+Return `false` to cancel a slot action before Minecraft processes it. On ordinary screens the event contains `slot`, `button` and `clickType`. This includes keyboard actions routed through the screen. Direct calls to `player.inventory.leftClick` and `rightClick` bypass the screen event.
+
+When replacing an inventory, save `event.isCurrent` from `registerScreenRender` as `active` and block the original slots only while that screen is open.
+
+```lua
+registerSlotClick(function()
+    if active and active() then return false end
+end)
+```
 
 **Parameters:**
 * `function` (function (table)).
@@ -682,3 +843,62 @@ registerMouseButtonEvent(function(button, action)
 end)
 ```
 For a complete input field using 2D rendering, keyboard input, and mouse focus, see [input-box.lua](../examples/input-box.lua).
+
+## Resource pack HUD overlays
+
+Run `examples/client/server_hud.lua` to log each source and font or overlay texture once. Set `stripIcons = false` for diagnosis without stripping icons. Temporarily disable scripts that hide the relevant vanilla layer or redraw the raw `onHudRender` action bar.
+
+`onHudText` runs at draw time for `actionbar`, `title`, `subtitle`, `bossbar` names and `scoreboard` sidebar text. A resource pack can position a font glyph far from its normal label. Read `e.message` for the whole unformatted string. Return a string for a plain replacement or false to suppress the text. Boss bars and sidebar backgrounds remain visible. Use `onHudRender` to hide entire layers.
+
+```lua
+onHudText(function(e)
+    for _, part in ipairs(e.parts) do
+        if part.font == "example:map" then
+            part.message = ""
+        elseif e.source == "actionbar" and part.privateUse then
+            part.message = part.withoutPrivateUse
+        end
+    end
+end)
+
+onHudTexture(function(e)
+    if e.id == "example:textures/misc/map.png" then
+        e.renderer.renderText(8, 8, "Custom map", 95, 235, 205, 255, true)
+        return false
+    end
+end)
+```
+
+Editing each existing part's `message` preserves its style. Private-use characters may include unrelated icons or spacing. Prefer a specific font ID where possible. `onHudTexture` exposes the resource ID, `alpha` and a temporary renderer for full-screen texture overlays such as equipped headgear and freezing. These hooks do not identify the originating resource pack or cover arbitrary shader output, world models or all GUI sprites. Use `unregisterHudText(callback)` and `unregisterHudTexture(callback)` to remove listeners.
+
+## First-person hands and swing animation
+
+Use `onHandRender` to change the first-person pose of a held item or bare arm. Each callback receives the displayed stack as `e.item` (nil when `e.empty`), the logical `hand` (`main` or `off`), physical `side` (`left` or `right`), `using` flag and `partialTick`. Minecraft normally skips an empty off hand. Returning false skips the whole draw for that hand, including any map it holds.
+
+```lua
+local function pose(e)
+    if e.using then return end
+    local side = e.side == "right" and 1 or -1
+    if e.empty then
+        local t = e.setSwingDuration(5)
+        e.swing = 0
+        local reach = math.sin(math.pi*t)
+        e.translate(-side*0.2*reach, 0.1*reach, -0.35*reach)
+    else
+        e.setSwingDuration(10)
+        e.translate(0.06*side, -0.04, 0)
+        e.rotate(0, 0, 8*side)
+        e.scale(0.95)
+    end
+end
+onHandRender(pose)
+-- unregisterHandRender(pose)
+```
+
+- `translate(x,y,z)` moves the pose right, up and toward the camera. Negative Z moves forward.
+- `rotate(pitch,yaw,roll)` appends XYZ rotations in degrees. `scale(s)` or `scale(x,y,z)` accepts finite nonzero factors. Transforms compose in call order and reset for each hand. Translate to the pivot, rotate and translate back to turn around the wrist.
+- `equip` is the writable lowering amount (0 raised, 1 lowered). `swing` is writable progress from 0 to 1.
+- Call `setSwingDuration(ticks)` each frame to retime the vanilla motion. It takes a positive number of game ticks (normally 20 per second), updates `swing` and returns the new progress. It returns 0 at rest. For a custom curve, keep the returned value and set `e.swing = 0` to suppress the vanilla swing.
+- Each hand uses its own clock. A new accepted swing restarts it. These visual changes leave attack cooldown, damage, third-person animation and server timing unchanged.
+
+Load `examples/client/aurora_swing.lua` for a mirrored diagonal slash with a held item and a shorter bare-handed punch.

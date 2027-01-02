@@ -88,7 +88,7 @@ end
 
 ## Cancellable events
 
-Each handler receives a table with `player`, `world`, `container` and `containerId`. Check the handle before acting. Ordinary client screens still send the original slot click fields without a local handle. Return `false` to cancel the current local action and skip later stages. A handler can also replace the window or update its contents to stop the pending click.
+Each handler receives a table with `player`, `world`, `container` and `containerId`. Check the handle before acting. Ordinary client screens send only `slot`, `button` and `clickType`. Returning `false` also cancels these screen clicks. Return `false` to cancel the current local action and skip later stages. A handler can also replace the window or update its contents to stop the pending click.
 
 | Handler | Additional fields |
 | --- | --- |

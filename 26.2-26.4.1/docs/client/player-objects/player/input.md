@@ -4,6 +4,11 @@ icon: keyboard
 
 # Input
 
+## getAttackProgress()
+
+`require("player").input.getAttackProgress()` returns the vanilla attack indicator for the held weapon. It ranges from 0 to 1, where 1 means fully charged. It returns 0 without a player. This measures cooldown only and does not guarantee a critical hit. See `examples/client/aurora_hud.lua` for a dynamic crosshair.
+
+
 ## `getKeyboardLayout()`
 
 Reads the active keyboard layout on the Minecraft client thread. Call it again after switching layouts.

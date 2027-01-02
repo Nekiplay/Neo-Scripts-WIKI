@@ -122,7 +122,7 @@ icon: user-alien
 
 **feet** ([_ItemData_](item.md))
 
-**active\_effects** (_table list_) - active potion effects with fields: type, duration, amplifier
+**active\_effects** (_table list_) - active potion effects. Each entry has `type` (registry ID), `name` (localized), `duration` in ticks, zero-based `amplifier`, `category` (BENEFICIAL, HARMFUL or NEUTRAL), `showIcon`, `infinite` and `ambient`.
 
 ### AgeableMob only
 
